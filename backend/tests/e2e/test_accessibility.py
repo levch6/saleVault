@@ -53,7 +53,6 @@ def test_no_accessibility_problems(
 
     page.emulate_media(color_scheme="dark")  # an open page follows the system theme
     page.locator("html.dark").wait_for()
-    page.wait_for_timeout(300)  # color transitions
     dark = violations(page)
 
     assert light == []

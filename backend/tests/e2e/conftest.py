@@ -75,12 +75,21 @@ def open_page(browser: Browser, demo_url: str) -> Iterator[OpenPage]:
     assert problems == []
 
 
+SETTLED = """() => document.getAnimations().every(
+    (animation) => animation.playState !== 'running'
+        || animation.effect.getComputedTiming().iterations === Infinity
+)"""
+"""Nothing is fading or sliding any more (a spinner may turn on)."""
+
+
 @pytest.fixture(scope="session")
 def violations() -> Callable[[Page], list[str]]:
     """Accessibility problems that axe finds on a page (WCAG 2.2 A and AA, best practices)."""
     source = AXE.read_text(encoding="utf-8")
 
     def check(page: Page) -> list[str]:
+        # Halfway through a fade the colors are blends that fail the contrast check.
+        page.wait_for_function(SETTLED)
         page.evaluate(source)
         result: dict[str, Any] = json.loads(
             page.evaluate("async () => JSON.stringify(await axe.run(document))")
