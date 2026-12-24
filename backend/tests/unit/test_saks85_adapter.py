@@ -111,7 +111,15 @@ def page_html(listing: dict[str, Any]) -> str:
         + "".join(card_html(card) for card in listing["cards"])
         + "</div>"
         + toolbar
-        + "</div></body></html>"
+        + "</div>"
+        + (
+            "<script>$('#ocf-module-1').ocfilter({ php: { link: 'https://saks85.com/x/', "
+            f"path: '69',\n params: '{listing['selection']}',\n index: 'filter_ocfilter' }} }});"
+            "</script>"
+            if listing["selection"] is not None
+            else ""
+        )
+        + "</body></html>"
     )
 
 
@@ -338,6 +346,46 @@ def test_a_page_other_than_the_one_asked_for_is_empty() -> None:
 
     assert result.items == ()
     assert result.count == 1254
+
+
+@pytest.mark.parametrize("page", [1, 2])
+@pytest.mark.parametrize("applied", ["", "10010:4252492525", "10024:4252492559"])
+def test_a_section_with_nothing_on_sale_is_empty(applied: str, page: int) -> None:
+    """The shop then drops the filters and shows the whole section at full price."""
+    adapter, _ = make_adapter()
+    listing = load("listing_page")
+    listing["selection"] = applied
+
+    result = adapter.parse_page(ok(listing), MEN, page)
+
+    assert (result.count, result.items) == (0, ())
+
+
+@pytest.mark.parametrize("applied", ["", "10010:1"])
+def test_the_sale_page_without_the_sale_filter_fails_loudly(applied: str) -> None:
+    adapter, _ = make_adapter()
+    listing = load("listing_root")
+    listing["selection"] = applied
+
+    with pytest.raises(ContractError, match="applied the filters"):
+        adapter.parse_page(ok(listing))
+
+
+@pytest.mark.parametrize(
+    ("applied", "message"),
+    [
+        ("10010:1;10024:4252492559", "applied the filters"),
+        ("10010:4252492525;10024:4252492559;m:7", "applied the filters"),
+        (None, "does not say"),
+    ],
+)
+def test_other_filters_than_asked_for_fail_loudly(applied: str | None, message: str) -> None:
+    adapter, _ = make_adapter()
+    listing = load("listing_page")
+    listing["selection"] = applied
+
+    with pytest.raises(ContractError, match=message):
+        adapter.parse_page(ok(listing), MEN)
 
 
 def test_cards_without_a_count_fail_loudly() -> None:

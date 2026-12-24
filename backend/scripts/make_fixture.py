@@ -302,6 +302,7 @@ def saks85_fixture(page: dict[str, Any], n: int) -> dict[str, Any]:
     return {
         "heading": "Category" if page.get("heading") else None,
         "currency": page.get("currency"),
+        "selection": page.get("selection"),
         "summary": page.get("summary"),
         "cards": [anonymize_saks85_card(c, i, brands) for i, c in enumerate(picked, start=1)],
     }

@@ -155,6 +155,8 @@ class RawSummary(_Raw):
 class RawListing(_Raw):
     heading: str | None = None
     currency: str | None = None
+    selection: str | None = None
+    """The filters the shop applied, as in the non-SEO URL ("10010:4252492525;10024:...")."""
     summary: RawSummary | None = None
     cards: list[dict[str, Any]] = Field(default_factory=list)
 
@@ -162,6 +164,8 @@ class RawListing(_Raw):
 _VOID = frozenset(
     {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "wbr"}
 )
+_SELECTION = re.compile(r"\bparams:\s*'([^']*)',\s*index:\s*'filter_ocfilter'")
+"""The filter module's start-up script names the filters that are in effect."""
 _CHALLENGE_MARKERS = ("cf-chl", "cf_chl_opt", "Just a moment...", "challenge-platform")
 """Signs of a bot check page. Normal pages carry a Cloudflare script too, so these are only
 checked on a page without a listing."""
@@ -297,9 +301,11 @@ def extract_listing(html: str) -> dict[str, Any] | None:
         if len(numbers) == 4
         else None
     )
+    selection = _SELECTION.search(html)
     return {
         "heading": _text(parser.heading) if parser.heading is not None else None,
         "currency": parser.currency,
+        "selection": selection[1] if selection else None,
         "summary": summary,
         "cards": [card.to_json() for card in parser.cards],
     }
@@ -350,13 +356,17 @@ class Saks85Adapter:
             if gender is not None:
                 path += f"{gender.path}/"
             return config.origin + path
-        selection = config.sale_selection
-        if gender is not None:
-            selection += f";{gender.selection}"
         return (
             f"{config.origin}/index.php?route=product/category"
-            f"&path={category.path_id}&filter_ocfilter={selection}&page={page}"
+            f"&path={category.path_id}&filter_ocfilter={self._selection(segment)}&page={page}"
         )
+
+    def _selection(self, segment: Segment) -> str:
+        """The segment's filters: the sale and, except for the whole sale, a gender."""
+        if segment.sex is None:
+            return self.config.sale_selection
+        gender, _ = self._sections[segment.sex]
+        return f"{self.config.sale_selection};{gender.selection}"
 
     async def fetch_page(self, segment: Segment, page: int) -> PageResult:
         if segment == Segment() and page == 1 and self._start_page is not None:
@@ -394,6 +404,8 @@ class Saks85Adapter:
             # No products: an empty section, or a page past the end (the catalog can shrink
             # during a run).
             return PageResult(count=0, items=(), facets=Facets(), raw=text)
+        if not self._filters_applied(listing.selection, segment or Segment(), text):
+            return PageResult(count=0, items=(), facets=Facets(), raw=text)
         if summary.first != (page - 1) * self.page_size + 1:
             log.debug("Page %d is not what the shop served (%d pages)", page, summary.pages)
             return PageResult(count=summary.total, items=(), facets=Facets(), raw=text)
@@ -406,6 +418,24 @@ class Saks85Adapter:
         return PageResult(
             count=summary.total, items=items, facets=Facets(), raw=text, invalid_items=invalid
         )
+
+    def _filters_applied(self, selection: str | None, segment: Segment, raw: str) -> bool:
+        """Whether the page is the listing asked for. The shop drops filters that match nothing
+        in a category and shows the category without them, full-price items included: then the
+        segment is empty. Anything else means that its filters changed."""
+        if selection is None:
+            raise ContractError("The page does not say which filters it applied", raw=raw)
+        wanted = set(self._selection(segment).split(";"))
+        applied = set(filter(None, selection.split(";")))
+        if applied == wanted:
+            return True
+        if segment.sex is None or not applied < wanted:
+            raise ContractError(
+                f"The shop applied the filters {selection!r}, not {self._selection(segment)!r}",
+                raw=raw,
+            )
+        log.info("%s: nothing on sale, the shop dropped the filters", segment.key)
+        return False
 
     def _category(self, segment: Segment, heading: str | None) -> CategoryRef | None:
         """The segment's category, named by the page's heading."""

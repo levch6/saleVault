@@ -38,3 +38,4 @@ OpenCart also serves every listing under its non-SEO URL, `index.php?route=produ
 ## Updates
 
 - **2026-11-21:** the first full run made 260 requests in 13 minutes with one worker (pages take longer to serve than estimated) and found 2,873 of the 2,873 items the shop reported, every segment complete, with no refusals.
+- **2026-12-24:** the run of 2026-12-15 stayed `partial`: the home fragrance section showed 65 items and answered every later page with page 1. Nothing in it was on sale, and then the shop drops the filters and shows the whole section at full price. The adapter now reads which filters a page applied (the filter module's start-up script names them) and compares them with the ones it asked for: a section whose filters were dropped is empty, any other difference, or a sale page without the sale filter, fails the run.
