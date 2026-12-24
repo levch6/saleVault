@@ -35,7 +35,7 @@ def test_percent_off(price: int, reference: int, expected: int) -> None:
 @pytest.mark.parametrize(
     ("price", "reference", "expected"),
     [
-        (990000, 1099900, 10),  # 9.99% -> 10, Footshop's badge "-10 %"
+        (990000, 1099900, 10),  # 9.99% -> 10
         (655500, 689900, 5),  # 4.99%
         (32900, 63900, 49),  # 48.5% -> 49
         (100, 100, 0),

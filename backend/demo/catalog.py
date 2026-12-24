@@ -174,7 +174,7 @@ BRANDS = (
     "Sample Atelier",
     "Testwear",
 )
-SHOP_SIZES = {"answear_ua": 420, "modivo_ua": 360, "prm": 300, "footshop_ua": 220, "saks85": 140}
+SHOP_SIZES = {"answear_ua": 420, "modivo_ua": 360, "prm": 300, "saks85": 140}
 """Items per shop."""
 RUN_DAYS = (62, 48, 34, 20, 9, 0)
 """The catalog is this old at each successful run; the last one ends a moment ago."""
@@ -184,8 +184,6 @@ PAGE = 60
 
 
 def kinds_of(shop: str) -> tuple[str, ...]:
-    if shop == "footshop_ua":
-        return ("sneakers", "boots", "hoodie", "tshirt", "cap", "backpack", "shorts", "jacket")
     if shop == "saks85":
         return tuple(kind for kind in KINDS if kind != "shorts")
     return tuple(kind for kind in KINDS if kind not in ("mug", "cushion") or shop == "answear_ua")
@@ -357,7 +355,7 @@ def _date(factory: sessionmaker[Session], run_id: int, ended: datetime, *, minut
 
 
 def build(data_dir: Path) -> None:
-    """Create `data_dir`/salevault.db: five shops, two months of runs, favorites and sizes."""
+    """Create `data_dir`/salevault.db: four shops, two months of runs, favorites and sizes."""
     engine = create_db_engine(sqlite_url(data_dir / "salevault.db"))
     upgrade(engine)
     factory = make_session_factory(engine, write=True)
@@ -367,7 +365,7 @@ def build(data_dir: Path) -> None:
             ended = now - timedelta(days=days, minutes=11 + 9 * (len(SHOP_SIZES) - offset))
             _finished_run(factory, shop, run, ended)
         if run == 3:
-            _cancelled_run(factory, "footshop_ua", now - timedelta(days=days - 2))
+            _cancelled_run(factory, "saks85", now - timedelta(days=days - 2))
     _choices(factory)
     analyze(factory)
     engine.dispose()

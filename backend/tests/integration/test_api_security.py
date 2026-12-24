@@ -72,7 +72,6 @@ def test_the_ui_gets_a_strict_script_policy(client: TestClient) -> None:
         "https://img.modivo.cloud",
         "https://img2.ans-media.com",
         "https://saks85.com",
-        "https://static.ftshp.digital",
     ]
     assert directives["frame-ancestors"] == ["'none'"]
     assert "content-security-policy" not in client.get("/api/docs").headers, "Swagger uses a CDN"

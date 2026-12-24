@@ -3,7 +3,6 @@
 from salevault.domain.models import Gender
 from salevault.scraper.base import SiteAdapter, SiteConfig, Transport
 from salevault.scraper.sites.answear_platform import AnswearPlatformAdapter, AnswearPlatformConfig
-from salevault.scraper.sites.footshop import FootshopAdapter, FootshopConfig, FootshopSection
 from salevault.scraper.sites.modivo import ModivoAdapter, ModivoConfig, ModivoSection
 from salevault.scraper.sites.saks85 import (
     Saks85Adapter,
@@ -30,22 +29,6 @@ ANSWEAR_UA = AnswearPlatformConfig(
     warmup_path="/",
     concurrency=2,
     headless=False,  # same as PRM
-)
-
-FOOTSHOP_UA = FootshopConfig(
-    code="footshop_ua",
-    display_name="Footshop",
-    origin="https://www.footshop.ua",
-    language="uk",
-    sale_path="/uk/872-znizhki",
-    # The "Sale" links of the men's, women's and kids' menus. Unisex items are in both of the
-    # first two (like the shop's own gender filter); kids' items are in one of them as well.
-    sections={
-        "men": FootshopSection("/uk/2536-colovica-moda-znizki", Gender.MEN),
-        "women": FootshopSection("/uk/2581-zinoca-moda-znizki", Gender.WOMEN),
-        "kids": FootshopSection("/uk/2986-ditaca-moda-znizki", Gender.KIDS),
-    },
-    concurrency=2,  # about 850 pages per run; the first run with one worker had no refusals
 )
 
 SAKS85 = Saks85Config(
@@ -86,7 +69,7 @@ MODIVO_UA = ModivoConfig(
 )
 
 SITES: dict[str, SiteConfig] = {
-    config.code: config for config in (PRM, ANSWEAR_UA, FOOTSHOP_UA, SAKS85, MODIVO_UA)
+    config.code: config for config in (PRM, ANSWEAR_UA, SAKS85, MODIVO_UA)
 }
 
 
@@ -102,8 +85,6 @@ def create_adapter(code: str, transport: Transport) -> SiteAdapter:
     config = get_config(code)
     if isinstance(config, AnswearPlatformConfig):
         return AnswearPlatformAdapter(config, transport)
-    if isinstance(config, FootshopConfig):
-        return FootshopAdapter(config, transport)
     if isinstance(config, Saks85Config):
         return Saks85Adapter(config, transport)
     if isinstance(config, ModivoConfig):

@@ -1,8 +1,7 @@
 """Pictures of the demo items: flat drawings, described completely by a nine-digit code.
 
-The code travels through the app as the image name, so it must survive every shop's URL format
-(Footshop's, for example, spells the name digit by digit): kind (2), color (2), view (1),
-item number (4).
+The code travels through the app as the image name, so it must survive every shop's URL
+format: kind (2), color (2), view (1), item number (4).
 """
 
 import colorsys

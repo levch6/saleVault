@@ -12,13 +12,13 @@ function updated(code: string, name: string, daysAgo: number, overrides: Partial
 }
 
 const fresh = updated('prm', 'PRM', 2)
-const old = updated('footshop_ua', 'Footshop', 30)
+const old = updated('modivo_ua', 'Modivo', 30)
 
 describe('StaleNotice', () => {
   it('names only the shops that were not updated for over a week', () => {
     render(<StaleNotice sites={[fresh, old]} selected={undefined} />)
 
-    expect(screen.getByText(/Prices may be out of date/)).toHaveTextContent(/Footshop \(/)
+    expect(screen.getByText(/Prices may be out of date/)).toHaveTextContent(/Modivo \(/)
     expect(screen.getByText(/Prices may be out of date/)).not.toHaveTextContent(/PRM/)
   })
 

@@ -520,7 +520,7 @@ _COMPILED: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
 _GROUP_HINTS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     (leaf, re.compile(_words(*stems)))
     for leaf, stems in (
-        # A shop that only says "shoes" sells sneakers in practice: Footshop's general men's
+        # A shop that only says "shoes" sells sneakers in practice: one shop's general men's
         # and women's shoe categories were 94% sneakers (2026-11-21); explicit boots, slides
         # and the like are caught by the rules above, through the product name.
         ("shoes.sneakers", (r"взутт", r"обув", r"footwear", r"shoes?", r"boty")),
