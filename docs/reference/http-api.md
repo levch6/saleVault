@@ -111,11 +111,11 @@ Order: categories in the order of the shared tree (groups followed by their leav
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/sites` | every known shop, even before its first run: `{code, name, origin, active_products, last_completed, latest, resumable}`. `resumable` is true when the latest run failed or was cancelled and kept its pages. `last_completed` is the latest `success` or `partial` run (the data on screen), `latest` the latest run of any status |
+| `GET` | `/api/sites` | every known shop, even before its first run: `{code, name, origin, active_products, last_completed, latest, resumable}`. `resumable` is true when the latest run failed or was cancelled, kept its pages and started less than 24 hours ago. `last_completed` is the latest `success` or `partial` run (the data on screen), `latest` the latest run of any status |
 | `GET` | `/api/runs?site=&limit=20` | runs, newest first; `limit` 1 to 200. Runs whose process has died are marked `failed` before listing (also on `/api/sites` and `/api/runs/{id}`) |
 | `GET` | `/api/runs/{id}` | `{id, site, status, trigger, started_at, finished_at, expected_total, pages_total, pages_done, items_seen, stats, error}` |
 | `POST` | `/api/runs` | body `{"site": "prm" or "all", "headed": null, "resume": false}`; `resume: true` continues the shop's interrupted run (one shop only; 409 `nothing_to_resume` if there is none); 202 `{"run_ids": [...], "skipped": [...]}` once each scraper process has registered its run. With `all`, shops that cannot start are listed in `skipped` and the others still start; with one shop, 409 `run_already_running` or 500 `launch_failed` with the tail of the process output; 422 `unknown_site` |
-| `POST` | `/api/runs/{id}/cancel` | 202 with the run; the scraper gets SIGTERM and ends as `cancelled` (resumable from the CLI); 409 `run_not_running`; 404 |
+| `POST` | `/api/runs/{id}/cancel` | 202 with the run; the scraper gets SIGTERM and ends as `cancelled` (resumable); 409 `run_not_running`; 404 |
 | `GET` | `/api/health` | `{"status": "ok", "version": "...", "db": "ok"}` |
 
 `stats` of a finished run: `{seen, new, price_drops, price_ups, returned, missing, removed, expected, coverage, requests, retries, invalid_items, duration_s}`.

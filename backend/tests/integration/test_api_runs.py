@@ -1,6 +1,7 @@
 import sys
 import time
 from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,10 @@ from sqlalchemy.orm import Session, sessionmaker
 from salevault.api.app import create_app
 from salevault.api.launcher import CommandFactory, scrape_command
 from salevault.config import Settings
-from salevault.db.runs import DbRunSink, RunRepository
+from salevault.db.engine import session_scope
+from salevault.db.models import ScrapeRun
+from salevault.db.runs import RESUME_MAX_AGE, DbRunSink, RunRepository
+from salevault.db.types import utcnow
 from salevault.domain.models import Gender
 from salevault.scraper.base import Facets, PageResult, Segment
 from salevault.scraper.runner import SegmentPlan
@@ -191,6 +195,22 @@ def test_an_interrupted_run_can_be_resumed_from_the_app(client: TestClient) -> N
     assert client.get(f"/api/runs/{run_id}").json()["status"] == "running"
     client.post(f"/api/runs/{run_id}/cancel")
     wait_for_status(client, run_id, "cancelled")
+
+
+def test_an_old_interrupted_run_is_not_offered(client: TestClient) -> None:
+    run_id = interrupted_run(client)
+    factory: sessionmaker[Session] = client.app.state.write_factory  # type: ignore[attr-defined]
+    with session_scope(factory) as session:
+        started = utcnow() - RESUME_MAX_AGE - timedelta(hours=1)
+        session.get_one(ScrapeRun, run_id).started_at = started
+    launched.clear()
+
+    sites = {s["code"]: s for s in client.get("/api/sites").json()}
+    response = client.post("/api/runs", json={"site": "prm", "resume": True})
+
+    assert sites["prm"]["resumable"] is False
+    assert (response.status_code, response.json()["code"]) == (409, "nothing_to_resume")
+    assert launched == []
 
 
 def test_resume_needs_an_interrupted_run_and_one_site(client: TestClient) -> None:

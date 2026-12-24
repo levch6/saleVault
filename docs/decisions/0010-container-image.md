@@ -28,3 +28,7 @@ A native setup needs uv, Node.js with pnpm, `just`, Playwright's Chromium with i
 - `git clone` and `docker compose up --build` are enough; the first start builds for several minutes, and the image is about 1.7 GB (Chromium with its fonts and graphics libraries is most of it). Downloaded system packages stay in BuildKit's cache, so rebuilds are quick.
 - The native setup (`just setup`) stays the way to develop; the image is for running the app.
 - On Windows the repository should be cloned inside WSL: SQLite in WAL mode is unreliable on bind mounts of Windows paths, and the default named volume avoids that entirely.
+
+## Updates
+
+- **2026-12-23:** Chromium's sandbox, which Playwright leaves off by default, is now on in a native setup. In the container it stays off (`SALEVAULT_CHROMIUM_SANDBOX=false`): Docker's default seccomp profile blocks the user namespaces it needs, and shipping a custom profile for a fallback browser is not worth it.

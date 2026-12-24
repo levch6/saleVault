@@ -78,12 +78,18 @@ jobs:
       - name: Open a page in the headed Chromium (no shop is contacted)
         run: |
           docker run --rm --shm-size 1g salevault:ci python -c "
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as p:
-              browser = p.chromium.launch(headless=False)
-              browser.new_page().goto('about:blank')
-              print('Chromium', browser.version)
-              browser.close()
+          import asyncio
+          from pathlib import Path
+          from salevault.config import get_settings
+          from salevault.scraper.browser import BrowserSession
+
+          async def main():
+              sandbox = get_settings().chromium_sandbox
+              async with BrowserSession(Path('/tmp/p'), headless=False, sandbox=sandbox) as browser:
+                  await browser.open('about:blank')
+              print('Chromium started, sandbox:', sandbox)
+
+          asyncio.run(main())
           "
 
       - name: Logs

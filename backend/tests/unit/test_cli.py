@@ -1,6 +1,8 @@
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -9,6 +11,10 @@ from typer.testing import CliRunner, Result
 from salevault import __version__
 from salevault.cli import app
 from salevault.config import get_settings
+from salevault.scraper.base import Segment, SiteAdapter
+from salevault.scraper.errors import BlockedError, ContractError
+from salevault.scraper.runner import RunOptions
+from tests.fakes import FakeAdapter, make_catalog
 
 runner = CliRunner()
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
@@ -47,6 +53,29 @@ def test_resume_cannot_be_a_dry_run() -> None:
 
     assert result.exit_code == 2
     assert "--resume" in plain(result)
+
+
+@pytest.mark.parametrize("planned", [False, True])
+def test_a_failed_scrape_offers_resume_only_if_it_kept_pages(
+    data_dir: Path, monkeypatch: pytest.MonkeyPatch, planned: bool
+) -> None:
+    adapter = FakeAdapter(make_catalog({"M": 15}))
+    adapter.fail(Segment(sex="M"), 2, ContractError("HTTP 422"))
+
+    @asynccontextmanager
+    async def open_adapter(_code: str, **_options: object) -> AsyncIterator[SiteAdapter]:
+        if not planned:
+            raise BlockedError("HTTP 403", status=403)
+        yield adapter
+
+    monkeypatch.setattr("salevault.cli.open_adapter", open_adapter)
+    monkeypatch.setattr("salevault.cli.RunOptions", partial(RunOptions, delay_range_s=(0, 0)))
+
+    result = runner.invoke(app, ["scrape", "prm", "--no-save-raw"])
+
+    assert result.exit_code == 1
+    assert "scrape failed" in plain(result)
+    assert ("continue with --resume" in plain(result)) is planned
 
 
 def test_db_upgrade_creates_the_database(data_dir: Path) -> None:

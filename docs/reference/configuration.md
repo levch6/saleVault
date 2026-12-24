@@ -13,6 +13,7 @@ Set them in the environment or in a `.env` file at the repository root (not comm
 | `SALEVAULT_HOST` | `127.0.0.1` | address the server binds to |
 | `SALEVAULT_PORT` | `8000` | port the server listens on |
 | `SALEVAULT_ALLOWED_HOSTS` | `["localhost", "127.0.0.1"]` | host names the API answers to (JSON list); requests for any other `Host` are refused |
+| `SALEVAULT_CHROMIUM_SANDBOX` | `true` | run the scraper's Chromium (browser transport) in its sandbox. The container image sets it to `false`, because Docker does not allow the user namespaces the sandbox needs. Some Linux distributions restrict them too (Ubuntu 23.10 and later, through AppArmor); prefer allowing them for Chromium over turning the sandbox off |
 | `SALEVAULT_CONTAINER` | unset | set by the container image: `salevault serve` then notes that the published port is the boundary instead of warning about binding to all interfaces |
 
 The server binds to localhost on purpose: the API has no authentication and is meant for your own browser only. It also refuses requests for unknown host names (so a web page cannot point its own domain at your machine) and writes sent from other sites. `salevault serve` warns when it is asked to listen on anything but loopback.
@@ -39,6 +40,14 @@ Fixed in code (`RunOptions` in `scraper/runner.py`):
 | Waiting for the database | a write waits up to 120 s for another writer (a merge takes up to about 40 s) |
 | Segment size limit | 96% of what one query can reach (9,600 items) |
 | Completeness for `success` | 98% per segment and 99% overall |
+
+Fixed in code (`scraper/service.py` and `db/runs.py`):
+
+| Setting | Value |
+|---|---|
+| Empty catalog | the run fails and changes nothing |
+| Sharp drop | a complete run with less than half the items of the last full run is `partial` until another run confirms it (for catalogs of 100 items or more) |
+| Resume | an interrupted run can be continued for 24 hours after it started |
 
 ## Data directory
 

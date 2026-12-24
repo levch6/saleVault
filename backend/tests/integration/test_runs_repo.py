@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from salevault.db.engine import session_scope
 from salevault.db.models import RunItem, ScrapeRun, Site
 from salevault.db.runs import (
+    RESUME_MAX_AGE,
     DbRunSink,
     NothingToResumeError,
     RunAlreadyRunningError,
@@ -66,11 +67,29 @@ def test_dead_process_runs_are_reaped(factory: sessionmaker[Session]) -> None:
     assert row.error is not None
 
 
-def test_stale_heartbeat_runs_are_reaped(factory: sessionmaker[Session]) -> None:
+def test_a_silent_run_stays_alive_while_its_process_does(
+    factory: sessionmaker[Session],
+) -> None:
+    """The computer slept for an hour: the scraper goes on, so no other run may start."""
+    repo = RunRepository(factory)
+    run_id = repo.start(FAKE_SITE, trigger="cli")  # this test process
+    with session_scope(factory) as session:
+        session.get_one(ScrapeRun, run_id).updated_at = utcnow() - timedelta(hours=1)
+
+    assert repo.reap_dead() == 0
+    with pytest.raises(RunAlreadyRunningError):
+        repo.start(FAKE_SITE, trigger="cli")
+    assert repo.get(run_id).status == "running"
+
+
+def test_a_silent_run_of_an_unknown_process_is_reaped(factory: sessionmaker[Session]) -> None:
+    """Without a start time the pid may belong to another program by now."""
     repo = RunRepository(factory)
     stuck = repo.start(FAKE_SITE, trigger="cli")
     with session_scope(factory) as session:
-        session.get_one(ScrapeRun, stuck).updated_at = utcnow() - timedelta(hours=1)
+        run = session.get_one(ScrapeRun, stuck)
+        run.pid_start = None
+        run.updated_at = utcnow() - timedelta(hours=1)
 
     repo.start(FAKE_SITE, trigger="cli")
 
@@ -126,6 +145,27 @@ def test_resume_loads_plan_pages_and_items(factory: sessionmaker[Session]) -> No
         1,
         2,
     )
+
+
+def test_an_old_interrupted_run_is_not_resumed(factory: sessionmaker[Session]) -> None:
+    """Its prices would be merged as if they had been seen today."""
+    repo = RunRepository(factory)
+    run_id = repo.start(FAKE_SITE, trigger="cli")
+    DbRunSink(factory, run_id).on_plan(3, [SegmentPlan(Segment(), 3, pages=1, full_pages=1)])
+    repo.finish(run_id, "failed", error="boom")
+
+    def started(ago: timedelta) -> None:
+        with session_scope(factory) as session:
+            session.get_one(ScrapeRun, run_id).started_at = utcnow() - ago
+
+    started(RESUME_MAX_AGE - timedelta(minutes=5))
+    assert repo.resumable(FAKE_SITE.code) is not None
+
+    started(RESUME_MAX_AGE + timedelta(minutes=5))
+    assert repo.resumable(FAKE_SITE.code) is None
+    with pytest.raises(NothingToResumeError, match="from the last 24 hours"):
+        repo.resume(FAKE_SITE, trigger="cli")
+    assert repo.get(run_id).status == "failed"
 
 
 def test_a_new_run_discards_unresumed_staging(factory: sessionmaker[Session]) -> None:

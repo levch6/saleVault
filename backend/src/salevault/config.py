@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     """Host names the API answers to. Anything else is refused, so a web page that points its
     own domain at 127.0.0.1 (DNS rebinding) cannot use the local API."""
 
+    chromium_sandbox: bool = True
+    """Run the scraper's Chromium in its sandbox. Off in the container image, where Docker does
+    not allow the namespaces it needs."""
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / "salevault.db"

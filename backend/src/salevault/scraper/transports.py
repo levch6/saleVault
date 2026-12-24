@@ -16,7 +16,12 @@ log = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def open_adapter(
-    code: str, *, transport: TransportMode, headless: bool, profile_dir: Path
+    code: str,
+    *,
+    transport: TransportMode,
+    headless: bool,
+    profile_dir: Path,
+    chromium_sandbox: bool = True,
 ) -> AsyncIterator[SiteAdapter]:
     """`auto` tries HTTP first and uses the browser if the shop does not serve the HTTP client.
 
@@ -39,6 +44,6 @@ async def open_adapter(
                 log.info("%s: using the HTTP transport (no browser window)", code)
                 yield adapter
                 return
-    async with BrowserSession(profile_dir, headless=headless) as browser:
+    async with BrowserSession(profile_dir, headless=headless, sandbox=chromium_sandbox) as browser:
         log.info("%s: using the browser transport (%s)", code, "headless" if headless else "window")
         yield create_adapter(code, browser)

@@ -1,3 +1,4 @@
+import asyncio
 import random
 
 import pytest
@@ -113,6 +114,41 @@ async def test_refusals_are_counted_per_run_not_per_page(adapter: FakeAdapter) -
         await runner.run()
 
     assert sleep.calls.count(60.0) == 1
+
+
+async def test_a_retry_waits_out_the_pause_of_another_worker() -> None:
+    """Worker A backs off from a 502 when worker B is refused: A's retry must wait too."""
+    adapter = FakeAdapter(make_catalog({"M": 60}), max_pages=50)
+    segment = Segment(sex="M")
+    adapter.fail(segment, 2, TransientError("HTTP 502"))
+    adapter.fail(segment, 3, BlockedError("HTTP 429"))
+    calls_in_pause: list[int] = []
+
+    async def sleep(seconds: float) -> None:
+        turns = 200 if seconds == 60.0 else 20 if seconds >= 2 else 1  # pause, backoff, pacing
+        before = len(adapter.calls)
+        for _ in range(turns):
+            await asyncio.sleep(0)
+        if seconds == 60.0:
+            calls_in_pause.append(len(adapter.calls) - before)
+
+    runner = ScrapeRunner(
+        adapter, RunOptions(concurrency=2, block_pause_s=60.0), sleep=sleep, rng=random.Random(1)
+    )
+    result = await runner.run()
+
+    assert calls_in_pause == [0], "one pause, and nothing is sent during it"
+    assert result.complete
+
+
+async def test_an_empty_catalog_is_an_error() -> None:
+    """A shop whose pages changed can look like a sale without items."""
+    runner, _, raw = make_runner(FakeAdapter([]))
+
+    with pytest.raises(ContractError, match="came back empty"):
+        await runner.run()
+
+    assert raw == [("all", 1)], "the response is archived for a look"
 
 
 async def test_the_response_that_breaks_the_contract_is_archived(adapter: FakeAdapter) -> None:

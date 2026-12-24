@@ -61,7 +61,8 @@ ENV PATH=/app/.venv/bin:$PATH \
     SALEVAULT_DATA_DIR=/app/data \
     SALEVAULT_FRONTEND_DIST=/app/frontend/dist \
     SALEVAULT_HOST=0.0.0.0 \
-    SALEVAULT_CONTAINER=1
+    SALEVAULT_CONTAINER=1 \
+    SALEVAULT_CHROMIUM_SANDBOX=false
 
 COPY --from=backend /app/.venv /app/.venv
 # Keep downloaded packages in BuildKit's cache instead of the image, so rebuilds do not fetch

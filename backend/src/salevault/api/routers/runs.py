@@ -9,7 +9,7 @@ from salevault.api.launcher import LaunchError
 from salevault.api.schemas import RunOut, SiteOut, StartRunIn, StartRunOut
 from salevault.catalog.schemas import MAX_ID
 from salevault.db.models import Product, Site
-from salevault.db.runs import RunAlreadyRunningError
+from salevault.db.runs import RunAlreadyRunningError, nothing_to_resume
 from salevault.scraper.sites.registry import SITES
 
 router = APIRouter(tags=["runs"])
@@ -84,7 +84,7 @@ async def start_run(body: StartRunIn, launcher: LauncherDep, repo: RunsDep) -> S
             raise ApiError(422, "resume_needs_one_site", "Resume one site at a time")
         repo.reap_dead()
         if repo.resumable(codes[0]) is None:
-            raise ApiError(409, "nothing_to_resume", f"No failed or cancelled run of {codes[0]}")
+            raise ApiError(409, "nothing_to_resume", nothing_to_resume(codes[0]))
         return StartRunOut(
             run_ids=[await launcher.start(codes[0], headed=body.headed, resume=True)]
         )

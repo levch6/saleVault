@@ -173,7 +173,9 @@ def render_run_outcome(console: Console, outcome: RunOutcome) -> None:
     table.add_row("Not seen (grace period)", f"{s.missing:,}")
     table.add_row("Removed from sale", f"{s.removed:,}")
     console.print(table)
-    if outcome.status == "partial":
+    if outcome.note is not None:
+        console.print(f"[yellow]{outcome.note}.[/]")
+    elif outcome.status == "partial":
         console.print("[yellow]Partial run: the catalog was updated, but nothing was removed.[/]")
 
 

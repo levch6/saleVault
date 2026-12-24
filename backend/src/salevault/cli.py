@@ -154,15 +154,15 @@ def scrape(
             continue
         except ScrapeError as exc:
             console.print(f"[red]{code}: scrape failed: {exc}[/]")
-            if not dry_run:
+            if not dry_run and _can_resume(code):
                 console.print("Fetched pages are kept; continue with [bold]--resume[/].")
             failed = True
             continue
         except KeyboardInterrupt:
-            console.print(f"[yellow]{code}: cancelled[/]" + _resume_hint(dry_run))
+            console.print(f"[yellow]{code}: cancelled[/]" + _resume_hint(code, dry_run))
             raise typer.Exit(130) from None
         except asyncio.CancelledError:
-            console.print(f"[yellow]{code}: terminated[/]" + _resume_hint(dry_run))
+            console.print(f"[yellow]{code}: terminated[/]" + _resume_hint(code, dry_run))
             raise typer.Exit(143) from None
         if jsonl is not None:
             _write_jsonl(jsonl, result)
@@ -171,8 +171,18 @@ def scrape(
         raise typer.Exit(1)
 
 
-def _resume_hint(dry_run: bool) -> str:
-    return "" if dry_run else "; continue with --resume"
+def _can_resume(code: str) -> bool:
+    """Did the run that just ended keep anything to continue with? (Not if it was refused, or
+    found the catalog empty, before it had a plan.)"""
+    engine, factory = _open_database()
+    try:
+        return RunRepository(factory).resumable(code) is not None
+    finally:
+        engine.dispose()
+
+
+def _resume_hint(code: str, dry_run: bool) -> str:
+    return "; continue with --resume" if not dry_run and _can_resume(code) else ""
 
 
 def _cancel_on_sigterm() -> None:
@@ -193,7 +203,11 @@ async def _dry_run(
 
     profile = settings.browser_profile_dir(code)
     async with open_adapter(
-        code, transport=transport, headless=headless, profile_dir=profile
+        code,
+        transport=transport,
+        headless=headless,
+        profile_dir=profile,
+        chromium_sandbox=settings.chromium_sandbox,
     ) as adapter:
         with make_progress(console) as progress:
             runner = ScrapeRunner(
@@ -231,7 +245,11 @@ async def _persisted_run(
     async def opener() -> AsyncIterator[SiteAdapter]:
         profile = settings.browser_profile_dir(code)
         async with open_adapter(
-            code, transport=transport, headless=headless, profile_dir=profile
+            code,
+            transport=transport,
+            headless=headless,
+            profile_dir=profile,
+            chromium_sandbox=settings.chromium_sandbox,
         ) as adapter:
             yield adapter
 

@@ -19,7 +19,7 @@ From the app: press **Refresh** in the header and pick a shop or **All shops**. 
 
 Both ways run the same code. A run started from the app is a separate process; its output goes to `data/logs/run-<site>-<time>.log`. **All shops** in the app starts the shops at the same time (when one of them is already running, the others still start), while `just scrape all` runs them one after another. Concurrent runs take turns writing to the database: one waits while the other merges.
 
-Only one run per shop can be active. A run whose process has died, or that has not reported progress for 15 minutes, is marked failed as soon as the app lists runs or a new run of that shop starts.
+Only one run per shop can be active. A run whose process has died is marked failed as soon as the app lists runs or a new run of that shop starts. A run that only paused, for example while the computer slept, goes on and keeps its lock; cancel it if it hangs.
 
 ## Typical durations
 
@@ -46,8 +46,8 @@ Each run ends with one of these statuses:
 | Status | Meaning | Effect on the catalog |
 |---|---|---|
 | `success` | every part of the catalog was fetched (at least 99% of the shop's count overall and 98% per segment) | merged; items missing from two successful runs in a row leave the sale |
-| `partial` | some part was short, or a debug limit was used | merged, but nothing is removed |
-| `failed` | an error or a block stopped the run | unchanged; the fetched pages are kept for `--resume` |
+| `partial` | some part was short, a debug limit was used, or the catalog is less than half the size of the last full run | merged, but nothing is removed |
+| `failed` | an error or a block stopped the run, or the shop's sale came back empty | unchanged; the fetched pages are kept for `--resume` |
 | `cancelled` | you cancelled it | unchanged; the fetched pages are kept for `--resume` |
 
 `just runs` lists recent runs with their status, duration and catalog changes (`just runs --site prm` for one shop).
@@ -55,7 +55,7 @@ Each run ends with one of these statuses:
 ## Cancel and resume
 
 - Cancel: Ctrl+C in the terminal, or the cross next to the progress in the app header.
-- Resume: `just scrape <shop> --resume`, or **Resume <shop>** in the app's Refresh menu, continues the shop's last failed or cancelled run. It fetches only the pages that are missing and keeps the same run id. While such a run exists, the plain entry for that shop in the menu says "starts over".
+- Resume: `just scrape <shop> --resume`, or **Resume <shop>** in the app's Refresh menu, continues the shop's last failed or cancelled run. It fetches only the pages that are missing and keeps the same run id. While such a run exists, the plain entry for that shop in the menu says "starts over". An interrupted run can be resumed for 24 hours after it started: the prices it already fetched are merged as current ones, so an older run has to start over.
 
 Starting a new run (without `--resume`) discards the fetched pages of older unfinished runs of that shop.
 
@@ -84,9 +84,12 @@ All options are listed in the [command line reference](../reference/cli.md#salev
 
 | Symptom | What to do |
 |---|---|
-| The run fails with "HTTP 403" or "HTTP 429" | The shop refused the requests twice, with a 60 s pause in between. Respect that: try again much later; the fetched pages are kept, so continue with `--resume`. |
-| "A run of ... is already running" | Another run of that shop is active. A dead run is detected automatically (its process is gone, or no progress for 15 minutes). |
-| The run was interrupted (Ctrl+C, Cancel, crash, reboot) | `just scrape <shop> --resume` |
+| The run fails with "HTTP 403" or "HTTP 429" | The shop refused the requests twice, with a 60 s pause in between. Respect that: try again much later; if the run had already fetched pages, continue with `--resume` within 24 hours. |
+| "A run of ... is already running" | Another run of that shop is active. A dead run is detected automatically (its process is gone). If a live one makes no progress, cancel it in the app. |
+| The run was interrupted (Ctrl+C, Cancel, crash, reboot) | `just scrape <shop> --resume` within 24 hours, otherwise start a new run |
+| "The shop's sale came back empty" | The shop changed its pages or API. The catalog keeps its items; the response is in `data/raw/<shop>/`, and the adapter needs an update. |
+| "Only N items, M in the last full run" (`partial`) | The shop listed less than half of what it had. Nothing was removed. If the sale really shrank, run again: the second run is accepted. |
+| "Chromium could not start its sandbox" | The system does not allow unprivileged user namespaces; see `SALEVAULT_CHROMIUM_SANDBOX` in the [configuration](../reference/configuration.md#environment-variables). |
 | The browser window does not appear | The browser transport needs a display; on Windows 11 this is WSLg. The HTTP transport needs no window. |
 | "Contract error", or "N of M items do not match the expected schema" | The shop's API changed. The response that broke the run is kept in `data/raw/<shop>/`; the adapter needs an update. |
 | Saving a favorite or sizes fails with "database is busy" | A merge held the database for more than two minutes. Try again in a moment. |

@@ -39,7 +39,7 @@ settings                               (standalone key/value)
 | `segments_json` | the segment plan with per-segment counts |
 | `category_tree_json` | the shop's category tree fetched by this run; cleared after the merge |
 | `stats_json` | run statistics (see the [API](http-api.md#shops-and-runs)) |
-| `error` | short reason shown in the UI |
+| `error` | short reason shown in the UI; also set on a `partial` run held back because of a sharp drop (`shrunk_from` in `stats_json` has the earlier size) |
 
 A partial unique index on `site_id` where `status = 'running'` keeps at most one running run per shop.
 

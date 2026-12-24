@@ -27,6 +27,11 @@ from salevault.scraper.runner import (
 
 log = logging.getLogger(__name__)
 
+SHRINK_RATIO = 0.5
+"""A complete run with fewer items than this share of the previous one removes nothing yet."""
+SHRINK_MIN_ITEMS = 100
+"""Small catalogs fluctuate; the check starts at this size."""
+
 
 @dataclass(frozen=True, slots=True)
 class RunOutcome:
@@ -34,6 +39,8 @@ class RunOutcome:
     status: str
     result: ScrapeResult
     stats: RunStats
+    note: str | None = None
+    """Why a complete run was not taken as `success`."""
 
 
 AdapterOpener = Callable[[], AbstractAsyncContextManager[SiteAdapter]]
@@ -55,8 +62,9 @@ async def execute_run(
 ) -> RunOutcome:
     """Run (or resume) a scrape and merge it into the catalog.
 
-    Status: `success` (complete, may deactivate items), `partial` (finished but incomplete:
-    merged, nothing deactivated), `failed` / `cancelled` (staging kept for `--resume`).
+    Status: `success` (complete, may deactivate items), `partial` (finished but incomplete, or
+    suspiciously small: merged, nothing deactivated), `failed` / `cancelled` (staging kept for
+    `--resume`).
     """
     repo = RunRepository(factory)
     if resume:
@@ -80,6 +88,15 @@ async def execute_run(
             )
             result = await runner.run(state)
         status = "success" if result.complete else "partial"
+        shrunk_from = _shrunk_from(repo, run_id, result) if result.complete else None
+        note = None
+        if shrunk_from is not None:
+            status = "partial"
+            note = (
+                f"Only {result.item_count:,} items, {shrunk_from:,} in the last full run: "
+                "nothing removed until another run confirms it"
+            )
+            log.warning("%s: %s", site.code, note)
         duration = (result.finished_at - result.started_at).total_seconds()
         # The merge and the outcome commit together: the catalog never shows a merged run that
         # is still `running`, and a crash right after the merge cannot leave it half-recorded.
@@ -89,6 +106,7 @@ async def execute_run(
                 session,
                 run_id,
                 status,
+                error=note,
                 stats=stats.to_json()
                 | {
                     "expected": result.expected_total,
@@ -97,7 +115,8 @@ async def execute_run(
                     "retries": result.retries,
                     "invalid_items": result.invalid_items,
                     "duration_s": round(duration, 1),
-                },
+                }
+                | ({"shrunk_from": shrunk_from} if shrunk_from is not None else {}),
             )
     except asyncio.CancelledError:
         _record_failure(repo, run_id, "cancelled", "Cancelled")
@@ -116,7 +135,17 @@ async def execute_run(
             compact_if_bloated(database)
     except Exception as exc:  # housekeeping is an optimization, never a reason to fail a run
         log.warning("Housekeeping after run #%d failed: %s", run_id, exc)
-    return RunOutcome(run_id=run_id, status=status, result=result, stats=stats)
+    return RunOutcome(run_id=run_id, status=status, result=result, stats=stats, note=note)
+
+
+def _shrunk_from(repo: RunRepository, run_id: int, result: ScrapeResult) -> int | None:
+    """The size of the previous run if this one saw so much less that the shop's listing is more
+    likely broken than sold out. The next run is compared with this one, so a real drop only
+    needs a second run to confirm it."""
+    previous = repo.previous_size(run_id)
+    if previous is None or previous < SHRINK_MIN_ITEMS:
+        return None
+    return previous if result.item_count < previous * SHRINK_RATIO else None
 
 
 def _record_failure(repo: RunRepository, run_id: int, status: str, error: str) -> None:

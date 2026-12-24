@@ -99,6 +99,64 @@ async def test_limited_run_is_partial_and_deactivates_nothing(
     assert active_products(factory) == {i.id for i in adapter.items}
 
 
+async def test_an_empty_catalog_never_empties_the_shop(
+    adapter: FakeAdapter, factory: sessionmaker[Session]
+) -> None:
+    await run(adapter, factory)
+    everything = active_products(factory)
+
+    for _ in range(3):
+        with pytest.raises(ContractError):
+            await run(FakeAdapter([]), factory)
+
+    assert active_products(factory) == everything
+    repo = RunRepository(factory)
+    assert repo.list_runs(limit=1)[0].status == "failed"
+    assert repo.resumable(FAKE_SITE.code) is None, "nothing was fetched, so nothing to resume"
+
+
+async def test_a_sharp_drop_needs_a_second_run_to_count(
+    adapter: FakeAdapter, factory: sessionmaker[Session]
+) -> None:
+    await run(adapter, factory)
+    before = len(adapter.items)
+    adapter.items = adapter.items[:20]
+
+    first = await run(adapter, factory)
+
+    assert first.status == "partial"
+    assert first.stats.missing == first.stats.removed == 0
+    assert len(active_products(factory)) == before
+    row = RunRepository(factory).get(first.run_id)
+    assert row.error == (
+        f"Only 20 items, {before} in the last full run: "
+        "nothing removed until another run confirms it"
+    )
+    assert row.stats is not None
+    assert row.stats["shrunk_from"] == before
+
+    second = await run(adapter, factory)
+    third = await run(adapter, factory)
+
+    assert (second.status, second.stats.missing) == ("success", before - 20)
+    assert (third.status, third.stats.removed) == ("success", before - 20)
+    assert len(active_products(factory)) == 20
+
+
+async def test_a_debug_run_does_not_hide_a_sharp_drop(
+    adapter: FakeAdapter, factory: sessionmaker[Session]
+) -> None:
+    """The comparison skips partial runs: they say nothing about the size of the catalog."""
+    await run(adapter, factory)
+    await run(adapter, factory, options=RunOptions(max_pages_per_segment=1))
+    adapter.items = adapter.items[:20]
+
+    outcome = await run(adapter, factory)
+
+    assert outcome.status == "partial"
+    assert outcome.note is not None
+
+
 async def test_cancelled_run_is_recorded(
     adapter: FakeAdapter, factory: sessionmaker[Session]
 ) -> None:

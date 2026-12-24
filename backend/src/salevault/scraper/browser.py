@@ -15,6 +15,7 @@ from playwright.async_api import BrowserContext, Page, Playwright, async_playwri
 from playwright.async_api import Error as PlaywrightError
 
 from salevault.scraper.base import HttpResponse
+from salevault.scraper.errors import ScrapeError
 
 log = logging.getLogger(__name__)
 
@@ -48,12 +49,14 @@ class BrowserSession:
         profile_dir: Path,
         *,
         headless: bool = True,
+        sandbox: bool = True,
         locale: str = "uk-UA",
         request_timeout_s: float = 30.0,
         navigation_timeout_s: float = 60.0,
     ) -> None:
         self._profile_dir = profile_dir
         self._headless = headless
+        self._sandbox = sandbox
         self._locale = locale
         self._request_timeout_ms = int(request_timeout_s * 1000)
         self._navigation_timeout_ms = int(navigation_timeout_s * 1000)
@@ -65,12 +68,23 @@ class BrowserSession:
     async def __aenter__(self) -> Self:
         self._profile_dir.mkdir(parents=True, exist_ok=True)
         self._playwright = await async_playwright().start()
-        self._context = await self._playwright.chromium.launch_persistent_context(
-            user_data_dir=str(self._profile_dir),
-            headless=self._headless,
-            locale=self._locale,
-            viewport={"width": 1440, "height": 900},
-        )
+        try:
+            self._context = await self._playwright.chromium.launch_persistent_context(
+                user_data_dir=str(self._profile_dir),
+                headless=self._headless,
+                # Playwright turns Chromium's sandbox off by default; shop pages run scripts.
+                chromium_sandbox=self._sandbox,
+                locale=self._locale,
+                viewport={"width": 1440, "height": 900},
+            )
+        except PlaywrightError as exc:
+            await self._playwright.stop()  # __aexit__ does not run when __aenter__ fails
+            if self._sandbox and "sandboxing failed" in str(exc):
+                raise ScrapeError(
+                    "Chromium could not start its sandbox on this system; see "
+                    "SALEVAULT_CHROMIUM_SANDBOX in docs/reference/configuration.md"
+                ) from exc
+            raise
         self._page = await self._new_page()
         return self
 

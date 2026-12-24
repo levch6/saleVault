@@ -54,6 +54,7 @@ Migrations run automatically on start, with a backup first.
 - One image from the repository root: the UI is built with pnpm, the Python packages are installed with uv, and the final stage on `python:3.15-slim` adds Chromium, its system libraries and a virtual display (Xvfb). Base images are pinned by digest.
 - The browser runs as a normal (headed) window on the virtual display, as in a native setup; the shops refuse Playwright's headless mode. Runs use the HTTP client first anyway ([transports](../concepts/scraping.md#transports)).
 - The port is published on `127.0.0.1` only: the API has no authentication and can start scrapes. Keep it that way.
+- Chromium's own sandbox is off in the container (`SALEVAULT_CHROMIUM_SANDBOX=false`): Docker's default profile blocks the user namespaces it needs, and the container is the boundary instead.
 - The app runs as an unprivileged user; `tini` reaps the browser's processes; Chromium gets 1 GB of shared memory (`shm_size`).
 
 ## Troubleshooting

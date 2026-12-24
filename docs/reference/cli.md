@@ -43,7 +43,7 @@ Scrape the sale section of a shop and merge it into the local catalog. `SITE` is
 | Option | Default | Meaning |
 |---|---|---|
 | `--dry-run` | off | collect and summarize, write nothing to the database |
-| `--resume` | off | continue the shop's last failed or cancelled run |
+| `--resume` | off | continue the shop's last failed or cancelled run (up to 24 hours after it started) |
 | `--transport auto\|browser\|http` | per shop (`auto`) | how to reach the shop, see [transports](../concepts/scraping.md#transports) |
 | `--headed` / `--headless` | per shop | visible browser window or headless (browser transport only) |
 | `--max-pages N` | none | debug: at most N pages per segment; the run is always `partial` |

@@ -38,8 +38,11 @@ class FakeHttp:
 
 
 class FakeBrowser(FakeHttp):
-    def __init__(self, profile_dir: Path, *, headless: bool) -> None:
+    sandbox: bool | None = None
+
+    def __init__(self, profile_dir: Path, *, headless: bool, sandbox: bool) -> None:
         super().__init__("browser")
+        FakeBrowser.sandbox = sandbox
 
     async def __aenter__(self) -> Self:
         opened.append("browser")
@@ -107,3 +110,4 @@ async def test_the_start_page_is_opened_once() -> None:
 async def test_browser_mode_never_tries_http() -> None:
     assert await use("browser") == "FakeBrowser"
     assert opened[0] == "browser"
+    assert FakeBrowser.sandbox is True, "Chromium is sandboxed unless the settings say otherwise"

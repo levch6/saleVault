@@ -370,6 +370,11 @@ class ScrapeRunner:
 
     async def _plan(self, collector: _Collector) -> tuple[int, list[SegmentPlan]]:
         root = await self._request(Segment(), 1)
+        if root.count == 0:
+            # Never a real sale: merged as a complete run, it would empty the shop's catalog.
+            raise ContractError(
+                "The shop's sale came back empty; its pages or API have probably changed"
+            )
         if root.category_tree:
             self._sink.on_category_tree(root.category_tree)
         roots = self._adapter.root_segments(root) or [Segment()]
@@ -422,7 +427,6 @@ class ScrapeRunner:
         """One logical request: transient retries with backoff. The first refusal (403/429) of
         the run pauses every worker once; any later refusal stops the run."""
         while True:
-            await self._open.wait()
             try:
                 retrying = AsyncRetrying(
                     retry=retry_if_exception_type(TransientError),
@@ -458,6 +462,9 @@ class ScrapeRunner:
             return result
 
     async def _attempt(self, segment: Segment, page: int) -> PageResult:
+        # Checked before every request, retries included: a refusal may have come while this
+        # worker was backing off from a transient error.
+        await self._open.wait()
         if self._requests >= self._budget:
             raise BudgetExceededError(f"Request budget of {self._budget} exhausted")
         self._requests += 1

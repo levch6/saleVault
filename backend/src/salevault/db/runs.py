@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
@@ -23,7 +23,11 @@ from salevault.scraper.runner import TOP_SIZE, ResumeState, SegmentPlan
 log = logging.getLogger(__name__)
 
 STALE_AFTER = timedelta(minutes=15)
-"""A running run without a heartbeat for this long is considered dead."""
+"""A run without a heartbeat for this long is considered dead, but only when the start time of its
+process is unknown: a process that is verifiably alive may just have slept with the computer."""
+
+RESUME_MAX_AGE = timedelta(hours=24)
+"""Older interrupted runs start over: a resume merges their pages as the prices of today."""
 
 
 class RunAlreadyRunningError(Exception):
@@ -32,6 +36,14 @@ class RunAlreadyRunningError(Exception):
 
 class NothingToResumeError(Exception):
     pass
+
+
+def nothing_to_resume(site_code: str) -> str:
+    hours = RESUME_MAX_AGE // timedelta(hours=1)
+    return (
+        f"No interrupted run of {site_code} from the last {hours} hours to resume; "
+        "start a new one instead"
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,7 +100,17 @@ def same_process(pid: int, start: int | None) -> bool:
 def _is_dead(run: ScrapeRun) -> bool:
     if run.pid is None or not same_process(run.pid, run.pid_start):
         return True
+    if run.pid_start is not None and process_start(run.pid) == run.pid_start:
+        return False  # certainly the same process: a second run must not start next to it
     return utcnow() - run.updated_at > STALE_AFTER
+
+
+def _can_resume(run: ScrapeRun) -> bool:
+    return (
+        run.status in ("failed", "cancelled")
+        and bool(run.segments_json)
+        and utcnow() - run.started_at <= RESUME_MAX_AGE
+    )
 
 
 def _mark_dead(run: ScrapeRun, site_code: str) -> None:
@@ -158,7 +180,8 @@ class RunRepository:
     def resume(
         self, site: SiteInfo, *, trigger: str, pid: int | None = None, with_items: bool = True
     ) -> tuple[int, ResumeState]:
-        """Reopen the site's latest failed or cancelled run and load what it already has."""
+        """Reopen the site's latest failed or cancelled run (not older than `RESUME_MAX_AGE`) and
+        load what it already has."""
         with session_scope(self._factory) as session:
             site_row = _ensure_site(session, site)
             self._check_not_running(session, site_row)
@@ -168,10 +191,8 @@ class RunRepository:
                 .order_by(ScrapeRun.started_at.desc(), ScrapeRun.id.desc())
                 .limit(1)
             ).first()
-            if run is None or run.status not in ("failed", "cancelled") or not run.segments_json:
-                raise NothingToResumeError(
-                    f"No interrupted run of {site.code} to resume; start a new one instead"
-                )
+            if run is None or not _can_resume(run):
+                raise NothingToResumeError(nothing_to_resume(site.code))
             state = _load_resume_state(session, run, with_items=with_items)
             run.status = "running"
             run.trigger = trigger
@@ -194,7 +215,7 @@ class RunRepository:
             mark_finished(session, run_id, status, error=error, stats=stats)
 
     def reap_dead(self) -> int:
-        """Mark running runs whose process is gone (or silent for too long) as failed.
+        """Mark running runs whose process is gone as failed.
 
         Called on reads, so a crashed scraper never shows as running forever. Looks first with
         the reader and takes the write lock only when there is something to reap.
@@ -247,7 +268,8 @@ class RunRepository:
             return _row(row[0], row[1]) if row else None
 
     def resumable(self, site_code: str) -> RunRow | None:
-        """The site's latest run, if it failed or was cancelled and kept its plan and pages."""
+        """The site's latest run, if it failed or was cancelled, kept its plan and pages and is
+        recent enough to continue."""
         with session_scope(self._reader) as session:
             row = session.execute(
                 select(ScrapeRun, Site.code)
@@ -259,9 +281,26 @@ class RunRepository:
             if row is None:
                 return None
             run, code = row
-            if run.status not in ("failed", "cancelled") or not run.segments_json:
-                return None
-            return _row(run, code)
+            return _row(run, code) if _can_resume(run) else None
+
+    def previous_size(self, run_id: int) -> int | None:
+        """How many items the shop had in its last run that saw the whole catalog: a `success`,
+        or a complete run that was only held back because the catalog had shrunk."""
+        with session_scope(self._reader) as session:
+            site_id = session.get_one(ScrapeRun, run_id).site_id
+            return session.scalar(
+                select(ScrapeRun.items_seen)
+                .where(
+                    ScrapeRun.site_id == site_id,
+                    ScrapeRun.id != run_id,
+                    or_(
+                        ScrapeRun.status == "success",
+                        func.json_extract(ScrapeRun.stats_json, "$.shrunk_from").is_not(None),
+                    ),
+                )
+                .order_by(ScrapeRun.started_at.desc(), ScrapeRun.id.desc())
+                .limit(1)
+            )
 
     def active_run(self, site_code: str) -> RunRow | None:
         """The site's live running run, after reaping dead ones; None if the site is idle."""
