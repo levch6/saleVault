@@ -212,7 +212,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel Run
-         * @description Ask the scraper to stop; it finishes as `cancelled` and can be resumed from the CLI.
+         * @description Ask the scraper to stop; it finishes as `cancelled` and can be resumed.
          */
         post: operations["cancel_run"];
         delete?: never;

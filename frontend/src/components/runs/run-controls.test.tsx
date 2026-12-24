@@ -121,6 +121,20 @@ describe('RunControls', () => {
     )
   })
 
+  it.each([
+    [true, 'PRM: run cancelled. Continue it from the Refresh menu.'],
+    [false, 'PRM: run cancelled.'],
+  ])('announces a cancelled run (resumable: %s)', async (resumable, text) => {
+    const info = vi.spyOn(toast, 'info')
+    const running = site({ latest: run({ id: 5, status: 'running', finished_at: null }) })
+    const { client } = renderControls([running])
+
+    const latest = run({ id: 5, status: 'cancelled' })
+    act(() => client.setQueryData(['sites'], [site({ latest, resumable })]))
+
+    await waitFor(() => expect(info).toHaveBeenCalledWith(text))
+  })
+
   it('announces a run that finished', async () => {
     const success = vi.spyOn(toast, 'success')
     const running = site({ latest: run({ id: 5, status: 'running', finished_at: null }) })

@@ -62,7 +62,7 @@ function useRunNotifications(sites: readonly SiteOut[] | undefined) {
         toast.warning(`${runSummary(site.name, latest)}. Partial run: nothing was removed.`)
       else if (latest.status === 'cancelled')
         toast.info(
-          `${site.name}: run cancelled. Continue it with "just scrape ${site.code} --resume".`,
+          `${site.name}: run cancelled.${site.resumable ? ' Continue it from the Refresh menu.' : ''}`,
         )
       else toast.error(`${site.name}: run failed. ${latest.error ?? ''}`)
     }

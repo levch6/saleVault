@@ -45,7 +45,7 @@ On Windows you can also run `just shortcut` once: it adds a saleVault shortcut w
 
 ## 5. Look around
 
-- **Catalog:** every active sale item, biggest discount first. The sidebar filters by shop, gender, discount, price, category, brand and size in stock; every filter shows live counts. The search box (press `/`) matches brand, name, subtitle and color. All filters live in the URL, so a view can be bookmarked.
+- **Catalog:** every active sale item, biggest discount first. The sidebar filters by shop, gender, discount, price, category, brand and size in stock; every filter shows live counts. The search box (press `/`) matches brand, name, subtitle and color. All filters live in the URL, so a view can be bookmarked. A line above the grid names the shops whose data is more than a week old.
 - **Settings:** save your sizes once, then turn on **Only my sizes** above the grid to see only items you can actually buy.
 - **Item drawer:** click a picture for the gallery, sizes with availability, the price history chart and a link to the item on the shop site.
 - **Favorites:** star items to follow their price; the Favorites page shows how the price moved since you starred them.

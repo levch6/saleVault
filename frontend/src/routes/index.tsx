@@ -7,6 +7,8 @@ import { CatalogToolbar } from '@/components/catalog/catalog-toolbar'
 import { FilterSidebar } from '@/components/catalog/filter-sidebar'
 import { ProductDrawer } from '@/components/catalog/product-drawer'
 import { ProductGrid } from '@/components/catalog/product-grid'
+import { StaleNotice } from '@/components/catalog/stale-notice'
+import { LoadError } from '@/components/load-error'
 import { RefreshMenu } from '@/components/runs/run-controls'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import {
@@ -79,26 +81,39 @@ function CatalogPage() {
     )
   }
 
+  const filters =
+    facets.error && !facets.data ? (
+      <LoadError
+        title="Could not load the filters"
+        error={facets.error}
+        onRetry={() => void facets.refetch()}
+      />
+    ) : (
+      <FilterSidebar
+        search={search}
+        facets={facets.data}
+        detail={detail.data}
+        onRetryDetail={detail.error && !detail.data ? () => void detail.refetch() : undefined}
+        onChange={update}
+      />
+    )
+
   return (
     <div className="flex gap-6">
       <aside className="hidden w-64 shrink-0 lg:block">
         <div className="sticky top-20 max-h-[calc(100svh-6rem)] overflow-y-auto pr-2 pb-8">
-          <FilterSidebar
-            search={search}
-            facets={facets.data}
-            detail={detail.data}
-            onChange={update}
-          />
+          {filters}
         </div>
       </aside>
       <section className="min-w-0 flex-1 space-y-4">
         <CatalogToolbar
           search={search}
           facets={facets.data}
-          detail={detail.data}
+          filters={filters}
           onChange={update}
           onReset={reset}
         />
+        <StaleNotice sites={sites.data} selected={search.site} />
         <ProductGrid
           query={toApiQuery(compact({ ...search, product: undefined }))}
           onOpen={open}

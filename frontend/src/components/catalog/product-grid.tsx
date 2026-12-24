@@ -2,7 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { LoaderCircleIcon, SearchXIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { productsQuery } from '@/api/queries'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { LoadError } from '@/components/load-error'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -24,9 +24,10 @@ export function ProductGrid({
   const {
     data,
     error,
-    isPending,
+    refetch,
     isFetching,
     isPlaceholderData,
+    isFetchNextPageError,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -35,7 +36,8 @@ export function ProductGrid({
 
   useEffect(() => {
     const node = sentinel.current
-    if (!node || !hasNextPage) return
+    // After a failed page the reader decides when to try again; the sentinel would ask nonstop.
+    if (!node || !hasNextPage || isFetchNextPageError) return
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting) && !isFetchingNextPage) void fetchNextPage()
@@ -44,18 +46,17 @@ export function ProductGrid({
     )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage])
 
-  if (error) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Could not load the catalog</AlertTitle>
-        <AlertDescription>{error.message}</AlertDescription>
-      </Alert>
-    )
-  }
-  if (isPending) {
-    return (
+  if (!data) {
+    return error ? (
+      <LoadError
+        title="Could not load the catalog"
+        error={error}
+        onRetry={() => void refetch()}
+        retrying={isFetching}
+      />
+    ) : (
       <div className={GRID}>
         {Array.from({ length: 10 }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
@@ -85,13 +86,35 @@ export function ProductGrid({
 
   return (
     <div className={isPlaceholderData && isFetching ? 'opacity-60 transition-opacity' : undefined}>
+      {error && !isFetchNextPageError ? (
+        <LoadError
+          title="Could not refresh the catalog; these are the items loaded before"
+          error={error}
+          onRetry={() => void refetch()}
+          retrying={isFetching}
+          className="mb-4"
+        />
+      ) : null}
       <div className={GRID}>
         {items.map((product) => (
           <ProductCard key={product.id} product={product} onOpen={onOpen} />
         ))}
       </div>
-      <div ref={sentinel} className="flex h-20 items-center justify-center text-muted-foreground">
-        {isFetchingNextPage ? <LoaderCircleIcon className="size-5 animate-spin" /> : null}
+      <div
+        ref={sentinel}
+        className="flex min-h-20 items-center justify-center text-muted-foreground"
+      >
+        {error && isFetchNextPageError ? (
+          <LoadError
+            title="Could not load more items"
+            error={error}
+            onRetry={() => void fetchNextPage()}
+            retrying={isFetchingNextPage}
+            className="mt-4"
+          />
+        ) : isFetchingNextPage ? (
+          <LoaderCircleIcon className="size-5 animate-spin" />
+        ) : null}
         {!hasNextPage && items.length > 12 ? <span className="text-sm">That's all.</span> : null}
       </div>
     </div>

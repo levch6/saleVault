@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { facetsQuery, settingsQuery, useUpdateMySizes } from '@/api/queries'
+import { LoadError } from '@/components/load-error'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -21,7 +22,7 @@ const GROUP_LABELS: Record<SizeGroup, string> = {
 function SettingsPage() {
   const settings = useQuery(settingsQuery)
   const facets = useQuery(facetsQuery({}))
-  const update = useUpdateMySizes()
+  const update = useUpdateMySizes((e) => toast.error(`Could not save the sizes: ${e.message}`))
   const [filter, setFilter] = useState('')
 
   const mine = useMemo(() => new Set(settings.data?.my_sizes ?? []), [settings.data])
@@ -36,10 +37,10 @@ function SettingsPage() {
     )
   }, [facets.data, mine, filter])
 
-  const toggle = (label: string) => {
-    const next = mine.has(label) ? [...mine].filter((s) => s !== label) : [...mine, label]
-    update.mutate(next, { onError: (e) => toast.error(e.message) })
-  }
+  const toggle = (label: string) =>
+    update((sizes) =>
+      sizes.includes(label) ? sizes.filter((s) => s !== label) : [...sizes, label],
+    )
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -54,20 +55,17 @@ function SettingsPage() {
             </p>
           </div>
           {mine.size ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ml-auto"
-              onClick={() => update.mutate([], { onError: (e) => toast.error(e.message) })}
-            >
+            <Button variant="ghost" size="sm" className="ml-auto" onClick={() => update(() => [])}>
               Clear all
             </Button>
           ) : null}
         </div>
-        <p className="text-sm">
-          Selected:{' '}
-          {mine.size ? <span className="font-medium">{[...mine].join(', ')}</span> : 'none'}
-        </p>
+        {settings.data ? (
+          <p className="text-sm">
+            Selected:{' '}
+            {mine.size ? <span className="font-medium">{[...mine].join(', ')}</span> : 'none'}
+          </p>
+        ) : null}
         <Input
           placeholder="Find a size"
           value={filter}
@@ -75,7 +73,22 @@ function SettingsPage() {
           aria-label="Find a size"
           className="max-w-60"
         />
-        {settings.isPending || facets.isPending ? (
+        {facets.error && settings.data ? (
+          <LoadError
+            title="Could not load the sizes of the catalog"
+            error={facets.error}
+            onRetry={() => void facets.refetch()}
+            retrying={facets.isFetching}
+          />
+        ) : null}
+        {settings.error && !settings.data ? (
+          // Without the saved list there is nothing to change: a click would replace it.
+          <LoadError
+            title="Could not load your sizes"
+            error={settings.error}
+            onRetry={() => void settings.refetch()}
+          />
+        ) : settings.isPending || facets.isPending ? (
           <Skeleton className="h-40 w-full" />
         ) : (
           (['letters', 'numbers', 'other'] as const).map((group) =>

@@ -40,7 +40,7 @@ describe('validateCatalogSearch', () => {
     expect(
       validateCatalogSearch({
         gender: ['aliens'],
-        brand: [7, '12', 'with space', 'a/b'],
+        brand: [7, 'with space', 'a/b'],
         discount_min: 150,
         price_min: 'cheap',
         flags: ['hot'],
@@ -58,6 +58,11 @@ describe('validateCatalogSearch', () => {
         category: ['clothing', 'clothing.jackets', 12, 'Clothing', 'a.b.c'],
       }),
     ).toEqual({ category: ['clothing', 'clothing.jackets'] })
+  })
+
+  it('keeps a brand whose key is all digits and drops old numeric ids', () => {
+    expect(validateCatalogSearch({ brand: ['424', 12] })).toEqual({ brand: ['424'] })
+    expect(validateCatalogSearch({ brand: 12 })).toEqual({})
   })
 
   it('omits the default sort so URLs stay short', () => {

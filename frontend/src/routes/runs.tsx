@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { runsQuery, sitesQuery } from '@/api/queries'
 import type { RunOut } from '@/api/types'
+import { LoadError } from '@/components/load-error'
 import { RefreshMenu, STATUS_DOT } from '@/components/runs/run-controls'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -23,7 +24,7 @@ function stat(run: RunOut, key: string): string {
 }
 
 function RunsPage() {
-  const { data: runs, isPending } = useQuery(runsQuery(50))
+  const { data: runs, error, refetch, isFetching } = useQuery(runsQuery(50))
   const { data: sites } = useQuery(sitesQuery)
   const names = new Map((sites ?? []).map((s) => [s.code, s.name]))
 
@@ -35,8 +36,18 @@ function RunsPage() {
           {sites ? <RefreshMenu sites={sites} label="Run now" /> : null}
         </div>
       </div>
-      {isPending ? (
-        <Skeleton className="h-64 w-full" />
+      {error ? (
+        <LoadError
+          title={runs ? 'Could not refresh the runs' : 'Could not load the runs'}
+          error={error}
+          onRetry={() => void refetch()}
+          retrying={isFetching}
+        />
+      ) : null}
+      {!runs ? (
+        error ? null : (
+          <Skeleton className="h-64 w-full" />
+        )
       ) : (
         <div className="overflow-x-auto rounded-xl border">
           <Table>
@@ -55,7 +66,7 @@ function RunsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(runs ?? []).map((run) => (
+              {runs.map((run) => (
                 <TableRow key={run.id}>
                   <TableCell className="text-muted-foreground tabular-nums">{run.id}</TableCell>
                   <TableCell>{names.get(run.site) ?? run.site}</TableCell>
@@ -96,7 +107,7 @@ function RunsPage() {
                   </TableCell>
                 </TableRow>
               ))}
-              {runs?.length === 0 ? (
+              {runs.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={10} className="py-10 text-center text-muted-foreground">
                     No runs yet.

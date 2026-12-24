@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { SearchIcon, SlidersHorizontalIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { settingsQuery } from '@/api/queries'
 import type { Facets } from '@/api/types'
 import { Button } from '@/components/ui/button'
@@ -17,8 +17,15 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { formatCount } from '@/lib/format'
-import { activeFilterCount, type CatalogSearch, DEFAULT_SORT, SORTS, type Sort } from '@/lib/search'
-import { FilterSidebar, type OnChange } from './filter-sidebar'
+import {
+  activeFilterCount,
+  type CatalogSearch,
+  DEFAULT_SORT,
+  MAX_QUERY,
+  SORTS,
+  type Sort,
+} from '@/lib/search'
+import type { OnChange } from './filter-sidebar'
 
 function SearchBox({
   value,
@@ -29,12 +36,22 @@ function SearchBox({
 }) {
   const [text, setText] = useState(value ?? '')
   const input = useRef<HTMLInputElement>(null)
+  const sent = useRef(value)
 
-  useEffect(() => setText(value ?? ''), [value])
+  useEffect(() => {
+    // The URL catching up with what was typed here must not touch the text: it is trimmed, and
+    // the user may have typed on. Only a change from elsewhere (Reset, a link) replaces it.
+    if (value === sent.current) return
+    sent.current = value
+    setText(value ?? '')
+  }, [value])
   useEffect(() => {
     const next = text.trim() || undefined
     if (next === value) return
-    const timer = setTimeout(() => onChange(next), 300)
+    const timer = setTimeout(() => {
+      sent.current = next
+      onChange(next)
+    }, 300)
     return () => clearTimeout(timer)
   }, [text, value, onChange])
   useEffect(() => {
@@ -55,6 +72,7 @@ function SearchBox({
       <Input
         ref={input}
         type="search"
+        maxLength={MAX_QUERY}
         value={text}
         onChange={(e) => setText(e.currentTarget.value)}
         placeholder="Search brand or name  ( / )"
@@ -94,13 +112,14 @@ function MySizesToggle({
 export function CatalogToolbar({
   search,
   facets,
-  detail,
+  filters,
   onChange,
   onReset,
 }: {
   search: CatalogSearch
   facets: Facets | undefined
-  detail: Facets | undefined
+  /** The filter panel, shown in a sheet on small screens. */
+  filters: ReactNode
   onChange: OnChange
   onReset: () => void
 }) {
@@ -146,9 +165,7 @@ export function CatalogToolbar({
           <SheetHeader>
             <SheetTitle>Filters</SheetTitle>
           </SheetHeader>
-          <div className="px-4 pb-6">
-            <FilterSidebar search={search} facets={facets} detail={detail} onChange={onChange} />
-          </div>
+          <div className="px-4 pb-6">{filters}</div>
         </SheetContent>
       </Sheet>
     </div>

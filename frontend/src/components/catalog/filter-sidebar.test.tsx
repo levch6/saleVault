@@ -44,6 +44,24 @@ describe('FilterSidebar', () => {
     expect(screen.queryByRole('heading')).not.toBeInTheDocument()
   })
 
+  it('offers another try when the sizes fail to load', async () => {
+    const retry = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <FilterSidebar
+        search={{}}
+        facets={cheap}
+        detail={undefined}
+        onRetryDetail={retry}
+        onChange={vi.fn()}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(retry).toHaveBeenCalledOnce()
+  })
+
   it('shows categories at once and sizes when the full facets load', () => {
     const { rerender, onChange } = renderSidebar({ cheap })
 

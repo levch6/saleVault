@@ -6,6 +6,7 @@ import type { FavoriteOut } from '@/api/types'
 import { ProductCard } from '@/components/catalog/product-card'
 import { ProductDrawer } from '@/components/catalog/product-drawer'
 import { GRID } from '@/components/catalog/product-grid'
+import { LoadError } from '@/components/load-error'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -58,7 +59,7 @@ function PriceChange({ favorite }: { favorite: FavoriteOut }) {
 function FavoritesPage() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/favorites' })
-  const { data, isPending } = useQuery(favoritesQuery)
+  const { data, error, refetch, isFetching } = useQuery(favoritesQuery)
   const show = search.show ?? 'all'
   const shown = (data ?? []).filter(
     (f) => show === 'all' || (show === 'active' ? f.product.is_active : !f.product.is_active),
@@ -87,13 +88,23 @@ function FavoritesPage() {
         </div>
       </div>
 
-      {isPending ? (
-        <div className={GRID}>
-          {Array.from({ length: 5 }, (_, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
-            <Skeleton key={i} className="aspect-[2/3.9] rounded-xl" />
-          ))}
-        </div>
+      {error ? (
+        <LoadError
+          title={data ? 'Could not refresh the favorites' : 'Could not load the favorites'}
+          error={error}
+          onRetry={() => void refetch()}
+          retrying={isFetching}
+        />
+      ) : null}
+      {!data ? (
+        error ? null : (
+          <div className={GRID}>
+            {Array.from({ length: 5 }, (_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
+              <Skeleton key={i} className="aspect-[2/3.9] rounded-xl" />
+            ))}
+          </div>
+        )
       ) : shown.length ? (
         <div className={GRID}>
           {shown.map((f) => (
@@ -113,7 +124,7 @@ function FavoritesPage() {
             <EmptyMedia variant="icon">
               <StarIcon />
             </EmptyMedia>
-            <EmptyTitle>{data?.length ? 'Nothing here' : 'No favorites yet'}</EmptyTitle>
+            <EmptyTitle>{data.length ? 'Nothing here' : 'No favorites yet'}</EmptyTitle>
             <EmptyDescription>
               Star items in the catalog to follow their price; changes since you added them show up
               here.

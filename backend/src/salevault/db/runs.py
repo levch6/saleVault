@@ -115,10 +115,9 @@ def _can_resume(run: ScrapeRun) -> bool:
 
 def _mark_dead(run: ScrapeRun, site_code: str) -> None:
     log.warning("Run #%d of %s died without finishing; marking it failed", run.id, site_code)
-    now = utcnow()
     run.status = "failed"
-    run.finished_at = now
-    run.updated_at = now
+    # Its last sign of life, not the moment somebody looked: that can be days later.
+    run.finished_at = run.updated_at
     run.error = "The scraper process ended unexpectedly"
 
 

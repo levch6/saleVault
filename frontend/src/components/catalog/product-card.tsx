@@ -66,9 +66,10 @@ export function ProductCard({
   footer?: ReactNode
 }) {
   const site = useSiteLabel(product.site)
-  const inStock = product.sizes
-    .filter((s) => s.in_stock)
-    .sort((a, b) => compareSizes(a.label, b.label))
+  // A shop can list one size twice (two variations); the card shows each label once.
+  const inStock = [
+    ...new Map(product.sizes.filter((s) => s.in_stock).map((s) => [s.label, s])).values(),
+  ].sort((a, b) => compareSizes(a.label, b.label))
   const shown = inStock.slice(0, MAX_SIZES)
 
   return (

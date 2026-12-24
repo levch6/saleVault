@@ -3,7 +3,7 @@ import { ExternalLinkIcon, InfoIcon } from 'lucide-react'
 import { useState } from 'react'
 import { productQuery, useSiteLabel } from '@/api/queries'
 import type { ProductDetail } from '@/api/types'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { LoadError } from '@/components/load-error'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -37,16 +37,14 @@ export function ProductDrawer({
 }
 
 function DrawerBody({ productId }: { productId: number }) {
-  const { data, error, isPending } = useQuery(productQuery(productId))
-  if (error) {
-    return (
-      <Alert variant="destructive" className="m-4">
-        <AlertDescription>{error.message}</AlertDescription>
-      </Alert>
-    )
-  }
-  if (isPending) {
-    return (
+  const { data, error, refetch } = useQuery(productQuery(productId))
+  if (!data) {
+    return error ? (
+      <div className="p-4 pt-12">
+        <SheetTitle className="sr-only">Item</SheetTitle>
+        <LoadError title="Could not load the item" error={error} onRetry={() => void refetch()} />
+      </div>
+    ) : (
       <div className="space-y-4 p-4">
         <SheetTitle className="sr-only">Loading item</SheetTitle>
         <Skeleton className="aspect-[2/3] w-full rounded-xl" />

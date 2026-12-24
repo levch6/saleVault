@@ -104,7 +104,7 @@ async def start_run(body: StartRunIn, launcher: LauncherDep, repo: RunsDep) -> S
 
 @router.post("/runs/{run_id}/cancel", status_code=202, responses=error_responses(404, 409))
 def cancel_run(run_id: Annotated[int, Path(le=MAX_ID)], launcher: LauncherDep) -> RunOut:
-    """Ask the scraper to stop; it finishes as `cancelled` and can be resumed from the CLI."""
+    """Ask the scraper to stop; it finishes as `cancelled` and can be resumed."""
     try:
         row = launcher.cancel(run_id)
     except KeyError:

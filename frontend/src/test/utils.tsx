@@ -36,7 +36,7 @@ type Route = unknown | ((call: ApiCall) => unknown)
 
 /**
  * Stubs `fetch` with handlers keyed by `METHOD /path`. A handler is a JSON body, a function of the
- * call, or a function returning a `Response` (a `Response` can be read only once). Unknown routes
+ * call (async ones are awaited), or a function returning a `Response` (a `Response` can be read only once). Unknown routes
  * answer 404. Returns the list of calls, filled in as they happen.
  */
 export function mockApi(routes: Record<string, Route>): ApiCall[] {
@@ -53,7 +53,7 @@ export function mockApi(routes: Record<string, Route>): ApiCall[] {
       calls.push(call)
       const route = routes[`${call.method} ${call.path}`]
       if (route === undefined) return new Response('not found', { status: 404 })
-      const result = typeof route === 'function' ? route(call) : route
+      const result = typeof route === 'function' ? await route(call) : route
       return result instanceof Response ? result : Response.json(result)
     }),
   )

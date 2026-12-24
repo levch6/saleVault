@@ -58,6 +58,9 @@ def test_only_one_live_run_per_site(factory: sessionmaker[Session]) -> None:
 def test_dead_process_runs_are_reaped(factory: sessionmaker[Session]) -> None:
     repo = RunRepository(factory)
     zombie = repo.start(FAKE_SITE, trigger="cli", pid=dead_pid())
+    last_heartbeat = utcnow() - timedelta(days=8)
+    with session_scope(factory) as session:
+        session.get_one(ScrapeRun, zombie).updated_at = last_heartbeat
 
     fresh = repo.start(FAKE_SITE, trigger="cli")
 
@@ -65,6 +68,7 @@ def test_dead_process_runs_are_reaped(factory: sessionmaker[Session]) -> None:
     row = repo.get(zombie)
     assert row.status == "failed"
     assert row.error is not None
+    assert row.finished_at == last_heartbeat, "it ended then, not when it was found dead"
 
 
 def test_a_silent_run_stays_alive_while_its_process_does(

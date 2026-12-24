@@ -8,9 +8,17 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
+import { useRef } from 'react'
 import type { ApiCatalogQuery } from '@/lib/search'
 import { api } from './client'
-import type { FavoriteOut, ProductCard, ProductDetail, ProductPage, SiteOut } from './types'
+import type {
+  FavoriteOut,
+  ProductCard,
+  ProductDetail,
+  ProductPage,
+  SettingsOut,
+  SiteOut,
+} from './types'
 
 export const PAGE_SIZE = 60
 
@@ -161,9 +169,19 @@ export function useToggleFavorite() {
   })
 }
 
-export function useUpdateMySizes() {
+/**
+ * Returns a function that changes the saved sizes. The change shows at once; the API takes the
+ * whole list, so requests go one after another and each contains every click before it.
+ */
+export function useUpdateMySizes(onError: (error: Error) => void) {
   const client = useQueryClient()
-  return useMutation({
+  const { queryKey } = settingsQuery
+  const mutationKey = ['my-sizes']
+  const confirmed = useRef<SettingsOut>(undefined)
+  const isLast = () => client.isMutating({ mutationKey }) === 1
+  const { mutate } = useMutation({
+    mutationKey,
+    scope: { id: 'my-sizes' },
     mutationFn: async (mySizes: string[]) => {
       const { data, error, response } = await api.PUT('/api/settings', {
         body: { my_sizes: mySizes },
@@ -172,12 +190,28 @@ export function useUpdateMySizes() {
       return data
     },
     onSuccess: (data) => {
-      client.setQueryData(['settings'], data)
+      confirmed.current = data
+      if (!isLast()) return // a later click is on its way; its answer has the final list
+      client.setQueryData(queryKey, data)
       void client.invalidateQueries({ queryKey: ['products'] })
       void client.invalidateQueries({ queryKey: ['product'] })
       void client.invalidateQueries({ queryKey: ['facets'] })
     },
+    onError: (error) => {
+      if (!isLast()) return // the later request carries this change too
+      if (confirmed.current) client.setQueryData(queryKey, confirmed.current)
+      void client.invalidateQueries({ queryKey })
+      onError(error)
+    },
   })
+  return (change: (sizes: readonly string[]) => string[]) => {
+    const current = client.getQueryData(queryKey)
+    if (!current) return // not loaded: saving now would replace the stored list
+    if (client.isMutating({ mutationKey }) === 0) confirmed.current = current
+    const next = change(current.my_sizes)
+    client.setQueryData(queryKey, { ...current, my_sizes: next })
+    mutate(next)
+  }
 }
 
 export function useStartRun() {

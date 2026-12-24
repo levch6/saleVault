@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { formatCount } from '@/lib/format'
-import { type CatalogSearch, type Flag, type Gender, toggled } from '@/lib/search'
+import { type CatalogSearch, type Flag, type Gender, MAX_PRICE, toggled } from '@/lib/search'
 import { groupSizes } from '@/lib/sizes'
 import { cn } from '@/lib/utils'
 
@@ -91,6 +91,7 @@ export function FilterSidebar({
   search,
   facets,
   detail,
+  onRetryDetail,
   onChange,
 }: {
   search: CatalogSearch
@@ -98,6 +99,8 @@ export function FilterSidebar({
   facets: Facets | undefined
   /** Full facets: sizes come from here once ready. */
   detail: Facets | undefined
+  /** Given when the full facets failed to load. */
+  onRetryDetail?: (() => void) | undefined
   onChange: OnChange
 }) {
   if (!facets) return <div className="h-96 animate-pulse rounded-xl bg-muted" />
@@ -190,6 +193,15 @@ export function FilterSidebar({
       <BrandSection search={search} facets={facets} onChange={onChange} />
       {detail?.sizes ? (
         <SizeSection search={search} sizes={detail.sizes} onChange={onChange} />
+      ) : onRetryDetail ? (
+        <Section title="Size in stock">
+          <p className="text-sm text-muted-foreground">
+            Could not load the sizes.{' '}
+            <button type="button" onClick={onRetryDetail} className="text-primary hover:underline">
+              Try again
+            </button>
+          </p>
+        </Section>
       ) : (
         <SectionLoading title="Size in stock" />
       )}
@@ -208,7 +220,7 @@ function PriceSection({
 }) {
   const commit = (key: 'price_min' | 'price_max', raw: string) => {
     const value = raw.trim() === '' ? undefined : Math.max(0, Math.round(Number(raw)))
-    if (value !== undefined && !Number.isFinite(value)) return
+    if (value !== undefined && !(value <= MAX_PRICE)) return
     onChange(key === 'price_min' ? { price_min: value } : { price_max: value })
   }
   const field = (key: 'price_min' | 'price_max', placeholder: number | null) => (

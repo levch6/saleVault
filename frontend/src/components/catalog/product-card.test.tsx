@@ -42,6 +42,13 @@ describe('ProductCard', () => {
     expect(shown).toEqual(['XS', 'S', 'L'])
   })
 
+  it('shows a size that the shop lists twice once', () => {
+    renderCard(product({ sizes: sizes(['42', '41', '42']) }))
+
+    const list = screen.getByRole('list', { name: 'Sizes in stock' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+  })
+
   it('collapses sizes beyond seven into a counter', () => {
     renderCard(product({ sizes: sizes(['36', '37', '38', '39', '40', '41', '42', '43', '44']) }))
 

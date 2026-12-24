@@ -19,6 +19,8 @@ export const SORTS: readonly { value: Sort; label: string }[] = [
 ]
 const SORT_VALUES = SORTS.map((s) => s.value)
 export const DEFAULT_SORT: Sort = 'discount_desc'
+export const MAX_PRICE = 10_000_000
+export const MAX_QUERY = 100
 
 export interface CatalogSearch {
   q?: string
@@ -71,9 +73,13 @@ function slugs(value: unknown): string[] | undefined {
 
 const BRAND_KEY = /^[\p{L}\p{N}_-]+$/u
 
-/** Brand keys; old numeric brand ids from saved links are dropped. */
+/**
+ * Brand keys. A key can be all digits (the brand "424"); the URL keeps it as a string, while a
+ * number is a brand id from an old saved link and is dropped.
+ */
 function brandKeys(value: unknown): string[] | undefined {
-  const out = strings(value, 255)?.filter((v) => BRAND_KEY.test(v) && !/^\d+$/.test(v))
+  const keys = asList(value).filter((v) => typeof v === 'string')
+  const out = strings(keys, 255)?.filter((v) => BRAND_KEY.test(v))
   return out?.length ? out : undefined
 }
 
@@ -93,15 +99,15 @@ export function validateCatalogSearch(raw: Record<string, unknown>): CatalogSear
   const q = typeof raw.q === 'string' || typeof raw.q === 'number' ? String(raw.q).trim() : ''
   const sort = oneOf(raw.sort, SORT_VALUES)
   const search: CatalogSearch = {
-    q: q ? q.slice(0, 100) : undefined,
+    q: q ? q.slice(0, MAX_QUERY) : undefined,
     site: strings(raw.site),
     gender: manyOf(raw.gender, GENDERS),
     category: slugs(raw.category),
     brand: brandKeys(raw.brand),
     size: strings(raw.size),
     my_sizes: raw.my_sizes === true || raw.my_sizes === 'true' ? true : undefined,
-    price_min: int(raw.price_min, 0, 10_000_000),
-    price_max: int(raw.price_max, 0, 10_000_000),
+    price_min: int(raw.price_min, 0, MAX_PRICE),
+    price_max: int(raw.price_max, 0, MAX_PRICE),
     discount_min: int(raw.discount_min, 0, 100),
     discount_max: int(raw.discount_max, 0, 100),
     flags: manyOf(raw.flags, FLAGS),
