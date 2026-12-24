@@ -87,6 +87,34 @@ describe('ProductCard', () => {
     expect(await screen.findByText('PRM')).toBeInTheDocument()
   })
 
+  it('compares the price with the lowest one of the last 30 days', () => {
+    const { unmount } = renderCard(product({ price_min30: 1500, discount_min30_pct: 20 }))
+    expect(screen.getByText('-20% from the 30-day low')).toBeInTheDocument()
+    unmount()
+
+    const second = renderCard(product({ price_min30: 1100, discount_min30_pct: null }))
+    expect(screen.getByText('Not below the 30-day low')).toBeInTheDocument()
+    second.unmount()
+
+    renderCard(product({ price_min30: null, discount_min30_pct: null }))
+    expect(screen.queryByText(/30-day low/)).not.toBeInTheDocument()
+  })
+
+  it('names a shop only where the same item costs less, and opens it', async () => {
+    const offer = { product_id: 9, site: 'answear_ua', url: 'https://a.example/9', sizes: ['S'] }
+    const sites = [site(), site({ code: 'answear_ua', name: 'Answear.ua' })]
+    const { user, onOpen, unmount } = renderCard(
+      product({ offers: [{ ...offer, price: 900 }] }),
+      sites,
+    )
+    await user.click(await screen.findByRole('button', { name: /900.* at Answear\.ua$/ }))
+    expect(onOpen).toHaveBeenCalledWith(9)
+    unmount()
+
+    renderCard(product({ offers: [{ ...offer, price: 1200 }] }), sites)
+    expect(screen.queryByRole('button', { name: /Answear/ })).not.toBeInTheDocument()
+  })
+
   it('opens the item from its picture', async () => {
     const { user, onOpen } = renderCard(product())
 

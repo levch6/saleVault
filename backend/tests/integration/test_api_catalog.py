@@ -363,3 +363,44 @@ def test_settings_roundtrip(client: TestClient) -> None:
 def test_unknown_query_parameters_are_rejected(client: TestClient) -> None:
     assert client.get("/api/products", params={"brnad": 1}).status_code == 422
     assert client.get("/api/products", params={"page_size": 500}).status_code == 422
+
+
+def test_the_same_item_in_other_shops(client: TestClient) -> None:
+    factory = factory_of(client)
+    code = {"S": "4000000000011", "M": "4000000000028"}
+    here = product("a", 300, regular=600, sizes=[("S", True), ("M", True)], eans=code)
+    twin = product("b", 250, regular=600, sizes=[("M", True), ("L", True)], eans=code)
+    sold_out = product("c", 200, regular=600, sizes=[("S", False)], eans=code)
+    short = {"S": "12345"}
+    other = product("d", 100, regular=600, eans=short)
+    seed_run(factory, SITE, [(Gender.MEN, [here, other])])
+    same_short = product("e", 90, regular=600, eans=short)
+    seed_run(factory, ANSWEAR_UA.site_info, [(Gender.MEN, [twin, sold_out, same_short])])
+
+    cards = {i["name"].removeprefix("Product "): i for i in items(client)}
+
+    assert cards["a"]["offers"] == [
+        {
+            "product_id": cards["b"]["id"],
+            "site": "answear_ua",
+            "url": cards["b"]["url"],
+            "price": 250,
+            "sizes": ["M", "L"],
+        }
+    ], "one entry per item, sold-out ones left out"
+    assert [o["price"] for o in cards["b"]["offers"]] == [300]
+    assert cards["d"]["offers"] == [], "a short code is the shop's own number, not an EAN"
+    detail = client.get(f"/api/products/{cards['a']['id']}").json()
+    assert detail["offers"] == cards["a"]["offers"]
+
+
+def test_an_item_that_left_the_other_shop_is_no_offer(client: TestClient) -> None:
+    factory = factory_of(client)
+    code = {"S": "4000000000011"}
+    seed_run(factory, SITE, [(Gender.MEN, [product("a", 300, regular=600, eans=code)])])
+    twin, stays = product("b", 250, regular=600, eans=code), product("z", 250, regular=600)
+    seed_run(factory, ANSWEAR_UA.site_info, [(Gender.MEN, [twin, stays])])
+    for _ in range(2):
+        seed_run(factory, ANSWEAR_UA.site_info, [(Gender.MEN, [stays])])
+
+    assert next(i for i in items(client, site="prm"))["offers"] == []

@@ -98,6 +98,16 @@ class SizeOut(_Out):
     is_mine: bool
 
 
+class OfferOut(_Out):
+    """The same item (by EAN) on sale in another shop, with sizes in stock there."""
+
+    product_id: int
+    site: str
+    url: str
+    price: int
+    sizes: list[str]
+
+
 class ProductCard(_Out):
     id: int
     site: str
@@ -121,6 +131,7 @@ class ProductCard(_Out):
     is_favorite: bool
     is_active: bool
     first_seen_at: datetime
+    offers: list[OfferOut] = Field(description="The same item in other shops, cheapest first")
 
 
 class ProductPage(_Out):

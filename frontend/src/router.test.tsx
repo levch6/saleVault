@@ -116,6 +116,28 @@ describe('catalog', () => {
 describe('item', () => {
   const plain = (text: string) => text.replace(/\s+/g, ' ')
 
+  it('compares the price with other shops that sell the same item', async () => {
+    const offer = { site: 'answear_ua', sizes: ['L', 'S'] }
+    const offers = [
+      { ...offer, product_id: 8, url: 'https://a.example/8', price: 1000 },
+      { ...offer, product_id: 9, url: 'https://a.example/9', price: 1200 },
+      { ...offer, product_id: 10, url: 'https://a.example/10', price: 1250 },
+    ]
+    renderApp('/?product=7', { 'GET /api/products/7': detail({ offers }) })
+
+    const heading = await screen.findByText('The same item in other shops', {}, slow)
+    const shops = within(heading.parentElement as HTMLElement).getAllByRole('listitem')
+    const text = shops.map((li) => plain(li.textContent))
+    expect(text[0]).toContain(plain(`${formatPrice(200)} cheaper`))
+    expect(text[0]).toContain('In stock: S, L')
+    expect(text[1]).toContain('same price')
+    expect(text[2]).toContain(plain(`${formatPrice(50)} more`))
+    expect(within(shops[0] as HTMLElement).getByRole('link')).toHaveAttribute(
+      'href',
+      'https://a.example/8',
+    )
+  })
+
   it('opens over the catalog with its sizes, categories and the honest discount', async () => {
     const { user } = renderApp('/', {
       'GET /api/products': { ...page(1, 60), items: [product()], total: 1 },

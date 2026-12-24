@@ -86,6 +86,7 @@ export function product(overrides: Partial<ProductCard> = {}): ProductCard {
     is_favorite: false,
     is_active: true,
     first_seen_at: '2026-11-20T10:00:00Z',
+    offers: [],
     ...overrides,
   }
 }

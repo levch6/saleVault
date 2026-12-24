@@ -1,6 +1,6 @@
 """Seed a test DB through the real pipeline: stage pages, finalize, finish the run."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -54,6 +54,7 @@ def product(
     brand: str = "1",
     sizes: Sequence[tuple[str, bool]] = (("S", True),),
     categories: Sequence[tuple[str, str]] | None = None,
+    eans: Mapping[str, str] | None = None,
 ) -> ProductRecord:
     record = make_record(
         FakeItem(item_id, frozenset(), price), regular=regular, min30=min30, brand=brand
@@ -69,7 +70,7 @@ def product(
                     external_id=label,
                     label=label,
                     variation_id=f"{item_id}-{label}",
-                    ean=None,
+                    ean=(eans or {}).get(label),
                     availability="IN_STOCK" if in_stock else "OUT_OF_STOCK",
                     in_stock=in_stock,
                 )

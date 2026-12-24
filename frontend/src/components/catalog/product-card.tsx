@@ -2,7 +2,7 @@ import { ExternalLinkIcon, StarIcon, TrendingDownIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useSiteLabel, useToggleFavorite } from '@/api/queries'
-import type { ProductCard as Card } from '@/api/types'
+import type { ProductCard as Card, Offer } from '@/api/types'
 import { discountTone, formatPrice } from '@/lib/format'
 import { compareSizes } from '@/lib/sizes'
 import { cn } from '@/lib/utils'
@@ -52,6 +52,39 @@ export function FavoriteButton({
       <StarIcon
         className={cn('size-4', active ? 'fill-amber-400 text-amber-500' : 'text-foreground/70')}
       />
+    </button>
+  )
+}
+
+/** What the discount alone does not tell: the price against the last 30 days and other shops. */
+function CardNotes({ product, onOpen }: { product: Card; onOpen: (id: number) => void }) {
+  const cheaper = product.offers.find((offer) => offer.price < product.price)
+  return (
+    <>
+      {product.price_min30 !== null ? (
+        <p
+          className="text-xs text-muted-foreground"
+          title={`Lowest price in the last 30 days: ${formatPrice(product.price_min30)}`}
+        >
+          {product.discount_min30_pct
+            ? `-${product.discount_min30_pct}% from the 30-day low`
+            : 'Not below the 30-day low'}
+        </p>
+      ) : null}
+      {cheaper ? <CheaperOffer offer={cheaper} onOpen={onOpen} /> : null}
+    </>
+  )
+}
+
+function CheaperOffer({ offer, onOpen }: { offer: Offer; onOpen: (id: number) => void }) {
+  const site = useSiteLabel(offer.site)
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(offer.product_id)}
+      className="self-start text-left text-xs font-medium text-sky-700 underline-offset-2 hover:underline dark:text-sky-400"
+    >
+      {formatPrice(offer.price)} at {site.name}
     </button>
   )
 }
@@ -172,6 +205,7 @@ export function ProductCard({
             -{formatPrice(product.savings)}
           </span>
         </div>
+        <CardNotes product={product} onOpen={onOpen} />
         {footer}
       </div>
     </article>

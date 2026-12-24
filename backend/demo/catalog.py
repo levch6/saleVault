@@ -176,6 +176,9 @@ BRANDS = (
 )
 SHOP_SIZES = {"answear_ua": 420, "modivo_ua": 360, "prm": 300, "saks85": 140, "tsum_outlet": 180}
 """Items per shop."""
+TWIN_SHOPS = ("answear_ua", "prm")
+TWINS = 120
+"""The first items of these two shops are the same ones, at different prices."""
 RUN_DAYS = (62, 48, 34, 20, 9, 0)
 """The catalog is this old at each successful run; the last one ends a moment ago."""
 MY_SIZES = ["M", "42", "W32"]
@@ -197,8 +200,10 @@ class Item:
 
 def make_item(shop: str, number: int, run: int) -> Item | None:
     """The item as the shop shows it during run `run`, or None while it is not in the sale."""
-    rng = random.Random(f"{shop}/{number}")  # noqa: S311 (a catalog, not a secret)
-    kinds = kinds_of(shop)
+    twin = shop == TWIN_SHOPS[1] and number <= TWINS
+    source = TWIN_SHOPS[0] if twin else shop
+    rng = random.Random(f"{source}/{number}")  # noqa: S311 (a catalog, not a secret)
+    kinds = kinds_of(source)
     kind_id = rng.choices(kinds, [WEIGHTS.get(kind, 1.0) for kind in kinds])[0]
     kind = KINDS[kind_id]
     color = rng.randrange(len(COLORS))
@@ -217,6 +222,9 @@ def make_item(shop: str, number: int, run: int) -> Item | None:
         prices.append(max(99, round(regular * (1 - discount) / 10) * 10 - 1))
         if rng.random() < 0.22:
             discount = min(deepest, max(0.05, discount + rng.choice((0.05, 0.08, 0.12, -0.06))))
+    if twin:  # the other shop has its own price for the same item
+        factor = random.Random(f"twin/{number}").choice((0.84, 0.92, 1, 1.09))  # noqa: S311
+        prices = [min(regular - 10, round(price * factor / 10) * 10 - 1) for price in prices]
     if not joined <= run < left:
         return None
 
@@ -224,6 +232,7 @@ def make_item(shop: str, number: int, run: int) -> Item | None:
     price = prices[run]
     lowest = min([*prices[max(joined, run - 2) : run], regular if run == joined else price])
     stock = [rng.random() for _ in sizes]
+    known_ean = shop in TWIN_SHOPS and number <= TWINS
     images = [image_code(kind_id, color, number, view) for view in range(VIEWS)]
     root = {Gender.HOME: "Home", Gender.KIDS: "Kids", Gender.WOMEN: "Women"}.get(gender, "Men")
     path = [root, *kind.category] if root != "Home" else list(kind.category)
@@ -250,11 +259,11 @@ def make_item(shop: str, number: int, run: int) -> Item | None:
                 external_id=label,
                 label=label,
                 variation_id=f"{number}-{label}",
-                ean=None,
+                ean=f"20{number:07d}{index:04d}" if known_ean else None,
                 availability=_availability(chance),
                 in_stock=chance < 0.62,
             )
-            for label, chance in zip(sizes, stock, strict=True)
+            for index, (label, chance) in enumerate(zip(sizes, stock, strict=True))
         ),
     )
     return Item(record, gender)

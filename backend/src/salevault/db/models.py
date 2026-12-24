@@ -209,7 +209,11 @@ class ProductCategory(Base):
 class ProductSize(Base):
     __tablename__ = "product_sizes"
     # Covers both the size filter (EXISTS by product) and the size facet join.
-    __table_args__ = (Index(None, "product_id", "in_stock", "label"),)
+    __table_args__ = (
+        Index(None, "product_id", "in_stock", "label"),
+        # The same item in other shops; most shops publish no EAN, so only the known ones.
+        Index(None, "ean", sqlite_where=text("ean IS NOT NULL")),
+    )
 
     product_id: Mapped[int] = mapped_column(
         ForeignKey("products.id", ondelete="CASCADE"), primary_key=True

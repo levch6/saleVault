@@ -4,6 +4,7 @@ type Schemas = components['schemas']
 
 export type ProductCard = Schemas['ProductCard']
 export type ProductDetail = Schemas['ProductDetail']
+export type Offer = Schemas['OfferOut']
 export type ProductPage = Schemas['ProductPage']
 export type Facets = Schemas['Facets']
 export type CategoryFacet = Schemas['CategoryFacet']

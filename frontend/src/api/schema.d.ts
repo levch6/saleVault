@@ -354,6 +354,22 @@ export interface components {
             /** Full */
             full: string;
         };
+        /**
+         * OfferOut
+         * @description The same item (by EAN) on sale in another shop, with sizes in stock there.
+         */
+        OfferOut: {
+            /** Product Id */
+            product_id: number;
+            /** Site */
+            site: string;
+            /** Url */
+            url: string;
+            /** Price */
+            price: number;
+            /** Sizes */
+            sizes: string[];
+        };
         /** ProductCard */
         ProductCard: {
             /** Id */
@@ -401,6 +417,11 @@ export interface components {
              * Format: date-time
              */
             first_seen_at: string;
+            /**
+             * Offers
+             * @description The same item in other shops, cheapest first
+             */
+            offers: components["schemas"]["OfferOut"][];
         };
         /** ProductDetail */
         ProductDetail: {
@@ -449,6 +470,11 @@ export interface components {
              * Format: date-time
              */
             first_seen_at: string;
+            /**
+             * Offers
+             * @description The same item in other shops, cheapest first
+             */
+            offers: components["schemas"]["OfferOut"][];
             /** Gallery */
             gallery: components["schemas"]["ImageOut"][];
             /** Category Paths */

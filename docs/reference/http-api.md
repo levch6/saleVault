@@ -53,10 +53,12 @@ Response `ProductPage`: `{items: ProductCard[], total, page, page_size}`.
   "sizes": [{"label": "S", "in_stock": true, "is_mine": false}],
   "is_favorite": false,
   "is_active": true,
-  "first_seen_at": "2026-11-21T10:15:00Z"
+  "first_seen_at": "2026-11-21T10:15:00Z",
+  "offers": [{"product_id": 456, "site": "answear_ua", "url": "https://shop.example/p/456", "price": 1100, "sizes": ["S", "M"]}]
 }
 ```
 
+- `offers`: the same item on sale in other shops, matched by EAN, cheapest first; `sizes` are the ones in stock there. See [the same item in other shops](../concepts/prices-and-badges.md#the-same-item-in-other-shops).
 - `badges`: see [prices and badges](../concepts/prices-and-badges.md#badges); `prev_price` is the price before the last change.
 - `sizes`: all sizes in the shop's order, with stock and whether the label is one of the saved sizes.
 

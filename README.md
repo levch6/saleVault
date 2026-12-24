@@ -32,10 +32,11 @@ A personal tool that runs entirely on your own computer. Nothing is hosted, ther
 
 | Feature | What it does |
 |---|---|
-| **Biggest discount first** | The order the shops' own sites do not offer. Also by savings, price, newest, or the "honest" discount: against the lowest price of the last 30 days, where the shop reports it. |
+| **Biggest discount first** | The order the shops' own sites do not offer. Also by savings, price, newest, or the "honest" discount: against the lowest price of the last 30 days, where the shop reports it; the cards show it too. |
 | **One catalog for all shops** | A shared category tree puts jackets from every shop in one place, and a brand sold by several shops is one entry. |
 | **Only my sizes** | Save your sizes once and see only what you can actually buy. |
 | **Filters with live counts** | Shop, gender, category, brand, size in stock, price, discount and text search. Every view has its own URL. |
+| **The same item elsewhere** | See when another shop sells the very same item for less (matched by barcode, where the shops publish it). |
 | **Price history** | A chart for every item, and **NEW** and **cheaper** badges since the previous run. |
 | **Favorites** | Star an item and see how its price has moved since. |
 | **Refresh from the app** | Progress for every shop, cancel, and resume where a run stopped. The same from the terminal. |

@@ -14,6 +14,12 @@ Prices are stored as integers in minor units (kopecks) in columns ending in `_mi
 
 The catalog sorts by discount, biggest first, and breaks ties by bigger savings. Other sorts: honest discount, savings, price (both directions) and newest. Items without an honest discount come last in that sort.
 
+The cards show the honest discount under the price ("-16% from the 30-day low", or "Not below the 30-day low" when the current price is not lower). Items of shops that do not report a 30-day price (Saks85, Modivo and TSUM Outlet) have no such line.
+
+## The same item in other shops
+
+Two items of different shops are the same one when a size of each has the same EAN (12 digits or more; shorter codes are a shop's own numbers). A card names another shop only when the item costs less there; the item drawer lists every shop that has it, with the price difference and the sizes in stock. Items that left the sale or have no size in stock are left out. Only PRM and Answear.ua publish EANs, so the comparison covers these two for now.
+
 ## Price history
 
 The history is a change log: a row is written when an item is first seen and whenever its price, regular price or 30-day lowest price changes. Runs that see the same prices add nothing. The item drawer draws this log as a chart.

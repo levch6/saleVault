@@ -9,7 +9,7 @@ from typing import Any
 
 from sqlalchemy import and_, case, distinct, func, literal_column, select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from salevault.catalog.filters import (
     CatalogFilter,
@@ -33,6 +33,7 @@ from salevault.catalog.schemas import (
     GenderCode,
     HistoryPoint,
     ImageOut,
+    OfferOut,
     ProductCard,
     ProductDetail,
     ProductPage,
@@ -64,6 +65,8 @@ from salevault.domain.taxonomy import TREE, ancestors
 from salevault.scraper.sites.registry import image_urls
 
 MY_SIZES_KEY = "my_sizes"
+MIN_EAN_LENGTH = 12
+"""Shorter codes are a shop's own article numbers, which can collide between shops."""
 
 ORDER: dict[Sort, tuple[Any, ...]] = {
     "discount_desc": (Product.discount_pct.desc(), Product.savings_minor.desc()),
@@ -510,6 +513,55 @@ def _image(site_code: str, name: str | None, version: str | None) -> ImageOut | 
     return ImageOut(thumb=urls[0], full=urls[1]) if urls else None
 
 
+def _offers(session: Session, ids: Sequence[int]) -> dict[int, list[OfferOut]]:
+    """For each product, the same item on sale in other shops: one EAN in common is enough, as a
+    shop's sizes of an item have different ones. Offers without a size in stock are left out."""
+    own, own_size, other_size = aliased(Product), aliased(ProductSize), aliased(ProductSize)
+    pairs = session.execute(
+        select(own.id, Product.id, Product.url, Product.price_minor, Site.code)
+        .select_from(own)
+        .join(own_size, own_size.product_id == own.id)
+        .join(other_size, other_size.ean == own_size.ean)
+        .join(Product, Product.id == other_size.product_id)
+        .join(Site, Site.id == Product.site_id)
+        .where(
+            own.id.in_(ids),
+            func.length(own_size.ean) >= MIN_EAN_LENGTH,
+            Product.site_id != own.site_id,
+            Product.is_active.is_(True),
+            Product.available_for_buy.is_(True),
+        )
+        .distinct()
+        .order_by(Product.price_minor, Product.id)
+    ).all()
+    if not pairs:
+        return {}
+    sizes: defaultdict[int, list[str]] = defaultdict(list)
+    for product_id, label in session.execute(
+        select(ProductSize.product_id, ProductSize.label)
+        .where(
+            ProductSize.product_id.in_({other for _own, other, *_ in pairs}),
+            ProductSize.in_stock.is_(True),
+        )
+        .order_by(ProductSize.product_id, literal_column("rowid"))
+    ):
+        if label not in sizes[product_id]:
+            sizes[product_id].append(label)
+    offers: defaultdict[int, list[OfferOut]] = defaultdict(list)
+    for own_id, other, url, price_minor, site in pairs:
+        if other in sizes:
+            offers[own_id].append(
+                OfferOut(
+                    product_id=other,
+                    site=site,
+                    url=url,
+                    price=whole(price_minor),
+                    sizes=sizes[other],
+                )
+            )
+    return offers
+
+
 def _cards(
     session: Session, rows: Sequence[CardRow], runs: RunContext, my_sizes: Iterable[str]
 ) -> list[ProductCard]:
@@ -527,6 +579,8 @@ def _cards(
     favorites = set(
         session.scalars(select(Favorite.product_id).where(Favorite.product_id.in_(ids)))
     )
+
+    offers = _offers(session, ids)
 
     cards = []
     for p, brand_name, site_code, currency in rows:
@@ -561,6 +615,7 @@ def _cards(
                 is_favorite=p.id in favorites,
                 is_active=p.is_active,
                 first_seen_at=p.first_seen_at,
+                offers=offers.get(p.id, []),
             )
         )
     return cards

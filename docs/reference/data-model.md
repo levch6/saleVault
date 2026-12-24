@@ -90,7 +90,7 @@ Indexes, all led by `is_active` where a sort or a cheap facet needs them:
 
 ### `product_sizes`
 
-`product_id`, `variation_id`, `size_external_id`, `label`, `ean`, `availability`, `in_stock`. Primary key `(product_id, variation_id)`, index `(product_id, in_stock, label)` for the size filter and facet. Rewritten for an item on every run that sees it. `in_stock` is resolved by the adapter, so queries never need shop-specific availability values.
+`product_id`, `variation_id`, `size_external_id`, `label`, `ean`, `availability`, `in_stock`. Primary key `(product_id, variation_id)`, index `(product_id, in_stock, label)` for the size filter and facet, and an index on the known `ean` values to find the same item in other shops. Rewritten for an item on every run that sees it. `in_stock` is resolved by the adapter, so queries never need shop-specific availability values.
 
 ### `price_history`
 

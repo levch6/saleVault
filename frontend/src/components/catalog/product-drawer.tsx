@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ExternalLinkIcon, InfoIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { productQuery, useSiteLabel } from '@/api/queries'
-import type { ProductDetail } from '@/api/types'
+import type { Offer, ProductDetail } from '@/api/types'
 import { LoadError } from '@/components/load-error'
 import { Button } from '@/components/ui/button'
 import {
@@ -183,6 +183,17 @@ function Detail({ product }: { product: ProductDetail }) {
           </ul>
         </section>
 
+        {product.offers.length ? (
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold">The same item in other shops</h3>
+            <ul className="space-y-2">
+              {product.offers.map((offer) => (
+                <OtherShop key={offer.product_id} offer={offer} price={product.price} />
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">Price history</h3>
           {product.price_history.length > 1 ? (
@@ -208,6 +219,39 @@ function Detail({ product }: { product: ProductDetail }) {
         </Button>
       </div>
     </>
+  )
+}
+
+function OtherShop({ offer, price }: { offer: Offer; price: number }) {
+  const site = useSiteLabel(offer.site)
+  const difference = offer.price - price
+  return (
+    <li className="rounded-md border p-3 text-sm">
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <a
+          href={offer.url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
+        >
+          {site.name} <ExternalLinkIcon className="size-3.5" />
+        </a>
+        <span className="ml-auto font-semibold">{formatPrice(offer.price)}</span>
+        <span
+          className={cn(
+            'text-xs text-muted-foreground',
+            difference < 0 && 'text-emerald-700 dark:text-emerald-400',
+          )}
+        >
+          {difference === 0
+            ? 'same price'
+            : `${formatPrice(Math.abs(difference))} ${difference < 0 ? 'cheaper' : 'more'}`}
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        In stock: {[...offer.sizes].sort(compareSizes).join(', ')}
+      </p>
+    </li>
   )
 }
 
