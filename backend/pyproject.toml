@@ -30,7 +30,7 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 100
 target-version = "py315"
-src = ["src", "tests"]
+src = [".", "src", "tests"]
 
 [tool.ruff.lint]
 select = [
@@ -64,7 +64,7 @@ select = [
 [tool.mypy]
 python_version = "3.15"
 strict = true
-files = ["src", "tests", "scripts", "../.claude/hooks"]
+files = ["src", "tests", "scripts", "demo", "../.claude/hooks"]
 plugins = ["pydantic.mypy"]
 
 [tool.pydantic-mypy]
@@ -76,8 +76,20 @@ warn_required_dynamic_aliases = true
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = ["-ra", "--strict-markers", "--strict-config", "-m", "not live"]
-markers = ["live: hits real shop sites; run manually with `pytest -m live`"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "-m", "not live and not e2e"]
+markers = [
+    "live: hits real shop sites; run manually with `pytest -m live`",
+    "e2e: drives the built UI in a browser, over the demo catalog; run with `just e2e`",
+]
+
+# `just test` measures coverage; the floor is a little below what the tests reach.
+[tool.coverage.run]
+source = ["salevault"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 92
+skip_covered = true
 
 [dependency-groups]
 dev = [
@@ -86,6 +98,7 @@ dev = [
     "prek>=0.5.11",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
     "typos>=1.52.2",
     "zizmor>=1.32.0",

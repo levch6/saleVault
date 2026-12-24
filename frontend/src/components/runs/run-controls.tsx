@@ -164,7 +164,7 @@ export function RefreshMenu({
   // A cancelled or failed run keeps its fetched pages: offer to go on instead of starting over.
   const resumable = sites.filter((s) => s.resumable && s.latest)
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button size="sm" disabled={start.isPending}>
           <RefreshCwIcon className={cn(start.isPending && 'animate-spin')} /> {label}

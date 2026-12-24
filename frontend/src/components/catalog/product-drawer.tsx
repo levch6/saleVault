@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ExternalLinkIcon, InfoIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { productQuery, useSiteLabel } from '@/api/queries'
 import type { ProductDetail } from '@/api/types'
 import { LoadError } from '@/components/load-error'
@@ -27,9 +27,21 @@ export function ProductDrawer({
   productId: number | undefined
   onClose: () => void
 }) {
+  // The drawer opens from the URL, without a trigger that Radix could give the focus back to.
+  const opener = useRef<Element>(null)
   return (
     <Sheet open={productId !== undefined} onOpenChange={(open) => (open ? undefined : onClose())}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+      <SheetContent
+        // The widths need the variant that the component sets its own with, or they lose to them.
+        className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
+        onOpenAutoFocus={() => {
+          opener.current = document.activeElement
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          if (opener.current instanceof HTMLElement) opener.current.focus()
+        }}
+      >
         {productId !== undefined ? <DrawerBody productId={productId} /> : null}
       </SheetContent>
     </Sheet>

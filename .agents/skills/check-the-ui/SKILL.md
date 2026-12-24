@@ -7,6 +7,8 @@ description: Check saleVault's UI in a real browser safely, on a copy of the use
 
 The app reads the user's real catalog, and its Refresh menu starts real scrapes. So check it on a copy of the data, on a spare port, and never press Refresh, Resume or Cancel.
 
+If the user's own data does not matter for the check, use the demo instead: `just build`, then `cd backend && uv run python -m demo --port 8001`. Its catalog is invented, no shop is behind it, and Refresh, Resume and Cancel are safe there. `just e2e` covers the main flows and accessibility.
+
 ## 1. Start the app on a copy
 
 ```bash

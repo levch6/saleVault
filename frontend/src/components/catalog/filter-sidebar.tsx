@@ -31,7 +31,7 @@ function Section({
   return (
     <section className="space-y-2 border-b pb-4 last:border-b-0">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">{title}</h3>
+        <h2 className="text-sm font-semibold">{title}</h2>
         {action}
       </div>
       {children}

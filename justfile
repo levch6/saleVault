@@ -73,6 +73,14 @@ start: build
     done) &
     cd {{ backend }} && exec uv run salevault serve
 
+# Try the app on :8000 with an invented catalog: no shop is contacted and nothing is saved
+demo: build
+    cd {{ backend }} && uv run python -m demo
+
+# Take the README pictures again (.github/assets), from the demo
+screenshots: build
+    cd {{ backend }} && uv run python -m demo.screenshots
+
 # Open the app in the default browser (the Windows one under WSL)
 open:
     #!/usr/bin/env bash
@@ -133,10 +141,10 @@ recategorize:
 build:
     cd {{ frontend }} && pnpm build
 
-# Lint, format check and type check everything (plus spelling, CI security, ASCII Markdown)
+# Lint, format check and type check everything (plus unused code, spelling, CI security, ASCII)
 lint:
     cd {{ backend }} && uv run ruff check . && uv run ruff format --check . && uv run mypy
-    cd {{ frontend }} && pnpm exec biome check . && pnpm exec tsc -b
+    cd {{ frontend }} && pnpm exec biome check . && pnpm exec tsc -b && pnpm exec knip
     uv run --project {{ backend }} typos
     uv run --project {{ backend }} zizmor --offline --quiet .github
     if git grep -n -P '[^\x00-\x7F]' -- '*.md'; then echo "Markdown must be plain ASCII" >&2; exit 1; fi
@@ -146,10 +154,14 @@ fmt:
     cd {{ backend }} && uv run ruff check --fix . && uv run ruff format .
     cd {{ frontend }} && pnpm exec biome check --write .
 
-# Run all tests (no network)
+# Run the unit and integration tests with their coverage floors (no network)
 test:
-    cd {{ backend }} && uv run pytest
-    cd {{ frontend }} && pnpm exec vitest run
+    cd {{ backend }} && uv run pytest --cov
+    cd {{ frontend }} && pnpm exec vitest run --coverage
+
+# Drive the built UI in headless Chromium over the demo catalog, with accessibility checks
+e2e: build
+    cd {{ backend }} && uv run pytest -m e2e
 
 # Lint + test; run before every commit
 check: lint test

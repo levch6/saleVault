@@ -50,7 +50,7 @@ function RunsPage() {
         )
       ) : (
         <div className="overflow-x-auto rounded-xl border">
-          <Table>
+          <Table aria-label="Scrape runs">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-12">#</TableHead>

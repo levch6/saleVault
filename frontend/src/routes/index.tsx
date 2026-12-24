@@ -100,6 +100,7 @@ function CatalogPage() {
 
   return (
     <div className="flex gap-6">
+      <h1 className="sr-only">Catalog</h1>
       <aside className="hidden w-64 shrink-0 lg:block">
         <div className="sticky top-20 max-h-[calc(100svh-6rem)] overflow-y-auto pr-2 pb-8">
           {filters}

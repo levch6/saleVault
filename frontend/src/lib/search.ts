@@ -7,8 +7,8 @@ export type Flag = 'new' | 'price_drop' | 'favorite'
 export type ApiCatalogQuery = NonNullable<operations['list_products']['parameters']['query']>
 export type Sort = NonNullable<ApiCatalogQuery['sort']>
 
-export const GENDERS: readonly Gender[] = ['women', 'men', 'home', 'kids']
-export const FLAGS: readonly Flag[] = ['new', 'price_drop', 'favorite']
+const GENDERS: readonly Gender[] = ['women', 'men', 'home', 'kids']
+const FLAGS: readonly Flag[] = ['new', 'price_drop', 'favorite']
 export const SORTS: readonly { value: Sort; label: string }[] = [
   { value: 'discount_desc', label: 'Biggest discount' },
   { value: 'discount_min30_desc', label: 'Honest discount' },

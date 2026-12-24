@@ -90,7 +90,7 @@ describe('ProductCard', () => {
   it('opens the item from its picture', async () => {
     const { user, onOpen } = renderCard(product())
 
-    await user.click(screen.getByRole('button', { name: 'Open Acme Wool coat' }))
+    await user.click(screen.getByRole('button', { name: /^Open Acme Wool coat/ }))
 
     expect(onOpen).toHaveBeenCalledWith(7)
   })

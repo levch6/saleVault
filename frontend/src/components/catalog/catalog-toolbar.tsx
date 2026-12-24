@@ -161,7 +161,7 @@ export function CatalogToolbar({
         ) : null}
       </div>
       <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-        <SheetContent side="left" className="w-80 overflow-y-auto">
+        <SheetContent side="left" className="overflow-y-auto data-[side=left]:w-80">
           <SheetHeader>
             <SheetTitle>Filters</SheetTitle>
           </SheetHeader>

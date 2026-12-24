@@ -35,10 +35,10 @@ export function formatDuration(fromIso: string, toIso: string | null | undefined
   return seconds < 90 ? `${Math.round(seconds)} s` : `${(seconds / 60).toFixed(1)} min`
 }
 
-/** Color of a discount badge: the deeper the discount, the hotter the color. */
+/** Colors of a discount badge: the deeper the discount, the hotter; every pair is readable. */
 export function discountTone(pct: number): string {
   if (pct >= 70) return 'bg-red-800 text-white'
   if (pct >= 50) return 'bg-red-600 text-white'
-  if (pct >= 30) return 'bg-orange-500 text-white'
+  if (pct >= 30) return 'bg-orange-400 text-orange-950'
   return 'bg-zinc-600 text-white'
 }

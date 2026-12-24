@@ -3,7 +3,7 @@ import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { vi } from 'vitest'
-import type { Facets, ProductCard, RunOut, SiteOut } from '@/api/types'
+import type { Facets, ProductCard, ProductDetail, RunOut, SiteOut } from '@/api/types'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
 export function newClient(): QueryClient {
@@ -35,9 +35,9 @@ export interface ApiCall {
 type Route = unknown | ((call: ApiCall) => unknown)
 
 /**
- * Stubs `fetch` with handlers keyed by `METHOD /path`. A handler is a JSON body, a function of the
- * call (async ones are awaited), or a function returning a `Response` (a `Response` can be read only once). Unknown routes
- * answer 404. Returns the list of calls, filled in as they happen.
+ * Stubs `fetch` with handlers keyed by `METHOD /path`. A handler is a JSON body or a function of
+ * the call (async ones are awaited) that returns a body or a `Response` (which can be read only
+ * once). Unknown routes answer 404. Returns the list of calls, filled in as they happen.
  */
 export function mockApi(routes: Record<string, Route>): ApiCall[] {
   const calls: ApiCall[] = []
@@ -86,6 +86,39 @@ export function product(overrides: Partial<ProductCard> = {}): ProductCard {
     is_favorite: false,
     is_active: true,
     first_seen_at: '2026-11-20T10:00:00Z',
+    ...overrides,
+  }
+}
+
+export function detail(overrides: Partial<ProductDetail> = {}): ProductDetail {
+  const point = (observed_at: string, price: number) => ({
+    observed_at,
+    price,
+    price_regular: 3000,
+    price_min30: null,
+    discount_pct: 60,
+  })
+  return {
+    ...product(),
+    gallery: [{ thumb: 'https://img.example/7b-thumb.jpg', full: 'https://img.example/7b.jpg' }],
+    category_paths: [
+      [
+        { id: 1, name: 'Women' },
+        { id: 2, name: 'Coats' },
+      ],
+    ],
+    size_details: [
+      { label: 'M', variation_id: 'm', availability: 'LAST', in_stock: true, is_mine: true },
+      {
+        label: 'S',
+        variation_id: 's',
+        availability: 'OUT_OF_STOCK',
+        in_stock: false,
+        is_mine: false,
+      },
+    ],
+    price_history: [point('2026-11-01T10:00:00Z', 1500), point('2026-11-20T10:00:00Z', 1200)],
+    last_seen_at: '2026-11-21T10:00:00Z',
     ...overrides,
   }
 }

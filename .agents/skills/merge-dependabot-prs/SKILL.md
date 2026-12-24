@@ -22,8 +22,8 @@ For a major update, read the changelog and check whether the code needs changes;
    head=$(gh pr view N --json headRefOid --jq .headRefOid)
    gh api repos/levch6/saleVault/compare/main...$head --jq .behind_by
    ```
-   If it is behind, comment `@dependabot rebase` on the PR and wait for the new head.
-2. Wait until the `lint, test and build` check is `COMPLETED:SUCCESS` on that head:
+   If it is behind, run `gh pr update-branch N --rebase` and wait for the new head: the reviewed versions stay. Comment `@dependabot rebase` only when that fails on a conflict; it may pick newer versions, or close the PR and open another, and the result needs a new look (and the user's OK).
+2. Wait until the `lint, test and build` and `browser tests` checks are `COMPLETED:SUCCESS` on that head:
    ```bash
    gh pr view N --json statusCheckRollup --jq '[.statusCheckRollup[] | "\(.status):\(.conclusion)"] | join(",")'
    ```
@@ -38,6 +38,7 @@ For a major update, read the changelog and check whether the code needs changes;
 ```bash
 git pull --ff-only
 (cd backend && uv sync --locked) && (cd frontend && pnpm install --frozen-lockfile)
+(cd backend && uv run playwright install chromium)   # a new Playwright needs its own build
 just check
 ```
 

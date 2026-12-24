@@ -5,13 +5,19 @@ import type * as React from 'react'
 
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    // Focusable and named, so that a keyboard can scroll a table wider than the screen.
+    <section
+      data-slot="table-container"
+      aria-label={props['aria-label']}
+      tabIndex={0}
+      className="relative w-full overflow-x-auto"
+    >
       <table
         data-slot="table"
         className={cn('w-full caption-bottom text-sm', className)}
         {...props}
       />
-    </div>
+    </section>
   )
 }
 

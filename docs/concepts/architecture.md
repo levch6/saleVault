@@ -56,7 +56,7 @@ Details: [How a scrape works](scraping.md) and the [data model](../reference/dat
 | Backend | Python 3.15 (uv), FastAPI, Pydantic v2, SQLAlchemy 2 + Alembic, SQLite (WAL), Typer + Rich, tenacity |
 | Fetching | curl_cffi (HTTP transport), Playwright Chromium (browser transport) |
 | Frontend | Vite, React 19 with the React Compiler, TypeScript 7, Tailwind CSS v4, shadcn/ui (Radix), TanStack Query and Router, openapi-fetch, Recharts |
-| Quality | ruff, mypy --strict, pytest; Biome, tsc, Vitest + Testing Library; typos, zizmor; prek git hooks |
+| Quality | ruff, mypy --strict, pytest; Biome, tsc, knip, Vitest + Testing Library; Playwright with axe; typos, zizmor; prek git hooks |
 | Tasks | just |
 
 Why these: [ADR-0001](../decisions/0001-tech-stack.md).

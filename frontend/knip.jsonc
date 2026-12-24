@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // Generated files: they export more than the app uses.
+  "ignoreIssues": {
+    "src/api/schema.d.ts": ["exports", "types"],
+    "src/components/ui/**": ["exports", "types"]
+  },
+  // Injected into the page by the browser tests (backend/tests/e2e).
+  "ignoreDependencies": ["axe-core"]
+}

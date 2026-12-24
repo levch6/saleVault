@@ -2,7 +2,17 @@ import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { facets, mockApi, newClient, product, renderWithClient, site } from '@/test/utils'
+import { formatPrice } from '@/lib/format'
+import {
+  detail,
+  facets,
+  mockApi,
+  newClient,
+  product,
+  renderWithClient,
+  run,
+  site,
+} from '@/test/utils'
 import { createAppRouter } from './router'
 
 /** Whole pages behind the real router, with only `fetch` stubbed. */
@@ -35,7 +45,8 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', InView)
   vi.stubGlobal('scrollTo', () => {})
   // jsdom has no matchMedia; the toaster asks it for the color scheme.
-  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {} }))
+  const query = { matches: false, addEventListener: () => {}, removeEventListener: () => {} }
+  vi.stubGlobal('matchMedia', () => query)
 })
 
 function renderApp(url: string, routes: Parameters<typeof mockApi>[0]) {
@@ -102,7 +113,84 @@ describe('catalog', () => {
   })
 })
 
+describe('item', () => {
+  const plain = (text: string) => text.replace(/\s+/g, ' ')
+
+  it('opens over the catalog with its sizes, categories and the honest discount', async () => {
+    const { user } = renderApp('/', {
+      'GET /api/products': { ...page(1, 60), items: [product()], total: 1 },
+      'GET /api/products/7': detail({ price_min30: 1600, discount_min30_pct: 25 }),
+    })
+
+    await user.click(await screen.findByRole('button', { name: /^Open Acme/ }, slow))
+    const dialog = await screen.findByRole('dialog', { name: 'Acme' })
+
+    expect(await within(dialog).findByText('Women > Coats')).toBeInTheDocument()
+    const sizes = within(dialog).getAllByRole('listitem')
+    expect(sizes.map((li) => [li.textContent, li.title])).toEqual([
+      ['S', 'out of stock'],
+      ['M', 'Last items'],
+    ])
+    expect(plain(dialog.textContent)).toContain(
+      plain(`Lowest price in the last 30 days: ${formatPrice(1600)} (-25% from it)`),
+    )
+    expect(within(dialog).getByRole('link', { name: /Open on PRM/ })).toHaveAttribute(
+      'href',
+      'https://shop.example/p/7',
+    )
+
+    await user.click(within(dialog).getByRole('button', { name: 'Image 2' }))
+    expect(within(dialog).getByRole('button', { name: 'Image 2' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: /^Open Acme/ })).toHaveFocus()
+  })
+
+  it('says since when an item has had the same price, and that it left the sale', async () => {
+    const first = detail().price_history.slice(0, 1)
+    renderApp('/?product=7', {
+      'GET /api/products/7': detail({ price_history: first, is_active: false, price_min30: null }),
+    })
+
+    const dialog = await screen.findByRole('dialog', { name: 'Acme' }, slow)
+
+    expect(within(dialog).getByText('No price changes since 20 Nov 2026.')).toBeInTheDocument()
+    expect(within(dialog).getByText('No longer in the sale')).toBeInTheDocument()
+    expect(within(dialog).queryByText(/Lowest price/)).not.toBeInTheDocument()
+  })
+})
+
 describe('favorites', () => {
+  it('shows how prices moved and filters by what is still in the sale', async () => {
+    const favorite = (id: number, name: string, price_change: number, is_active = true) => ({
+      product: product({ id, name, is_active, is_favorite: true }),
+      added_at: '2026-11-01T10:00:00Z',
+      price_at_add: 1200 - price_change,
+      price_change,
+      note: null,
+    })
+    const { user } = renderApp('/favorites', {
+      'GET /api/favorites': [
+        favorite(1, 'Cheaper coat', -300),
+        favorite(2, 'Dearer coat', 240),
+        favorite(3, 'Gone coat', 0, false),
+      ],
+    })
+
+    const cheaper = await screen.findByText(/-20%/, undefined, slow)
+    expect(cheaper.closest('article')).toHaveTextContent('Cheaper coat')
+    expect(screen.getByText(/\+25%/).closest('article')).toHaveTextContent('Dearer coat')
+
+    await user.click(screen.getByRole('button', { name: 'Not in sale' }))
+
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1))
+    expect(screen.getByRole('article')).toHaveTextContent('Gone coat')
+  })
+
   it('does not call an error an empty list', async () => {
     let broken = true
     const { user } = renderApp('/favorites', {
@@ -122,6 +210,21 @@ describe('favorites', () => {
 })
 
 describe('runs', () => {
+  it('lists runs with what they changed and why they stopped', async () => {
+    renderApp('/runs', {
+      'GET /api/runs': [
+        run({ id: 2, status: 'failed', stats: null, error: 'HTTP 403 twice' }),
+        run({ id: 1 }),
+      ],
+    })
+
+    const rows = within(await screen.findByRole('table', undefined, slow)).getAllByRole('row')
+
+    expect(rows).toHaveLength(3)
+    expect(rows[1]).toHaveTextContent(/PRM.*failed.*HTTP 403 twice/)
+    expect(rows[2]).toHaveTextContent(/PRM.*success.*8\.0 min/)
+  })
+
   it('does not show an error as an empty table', async () => {
     renderApp('/runs', { 'GET /api/runs': busy })
 

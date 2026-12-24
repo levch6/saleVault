@@ -11,7 +11,7 @@ This file is the shared brief for every coding agent. Tool-specific additions li
   - `.notes/plan.md`: roadmap, phase checklists, decision log and backlog. Tick checkboxes when finishing tasks.
   - `.notes/research/`: findings about site APIs, plus real response samples (shop content: never copy into the repo).
   - `.notes/archive/`: the original internal specs and ADRs (superseded by `docs/`).
-- `backend/`: Python package `salevault` (scraper, db, api, cli).
+- `backend/`: Python package `salevault` (scraper, db, api, cli); `backend/demo/`: the invented catalog behind `just demo`, the browser tests and the README screenshots.
 - `frontend/`: Vite + React SPA.
 - `data/`: runtime data (DB, browser profile, logs, raw dumps, backups). Gitignored.
 - `.agents/skills/`: project skills (Agent Skills format, one folder with a `SKILL.md` each): `add-a-shop`, `check-the-ui`, `merge-dependabot-prs`; plus `react-router`, `router-plugin` and `router-query`, the skills TanStack ships in its npm packages (links into `frontend/.claude/skills/`, which pnpm maintains).
@@ -19,8 +19,8 @@ This file is the shared brief for every coding agent. Tool-specific additions li
 
 ## Stack
 
-- Backend: Python 3.15 via uv, Playwright (async), curl_cffi, Pydantic v2, SQLAlchemy 2 + Alembic, SQLite (WAL), FastAPI, Typer + Rich, tenacity. Quality: ruff (with security rules), mypy --strict, pytest.
-- Frontend: Vite 8, React 19 with React Compiler, TypeScript 7 (strict), pnpm 12, Tailwind v4, shadcn/ui (Radix base, Nova preset), TanStack Query + Router (file-based routes), openapi-fetch, Recharts, Biome, Vitest + Testing Library.
+- Backend: Python 3.15 via uv, Playwright (async), curl_cffi, Pydantic v2, SQLAlchemy 2 + Alembic, SQLite (WAL), FastAPI, Typer + Rich, tenacity. Quality: ruff (with security rules), mypy --strict, pytest (with coverage), Playwright + axe browser tests.
+- Frontend: Vite 8, React 19 with React Compiler, TypeScript 7 (strict), pnpm 12, Tailwind v4, shadcn/ui (Radix base, Nova preset), TanStack Query + Router (file-based routes), openapi-fetch, Recharts, Biome, knip, Vitest + Testing Library.
 - Task runner: `just` (see `justfile`). Git hooks: prek (`.pre-commit-config.yaml`).
 
 ## Commands
@@ -28,7 +28,10 @@ This file is the shared brief for every coding agent. Tool-specific additions li
 - `just setup`: install everything (uv sync, Playwright Chromium, pnpm install, git hooks)
 - `just dev`: backend on :8000 (reload) + Vite on :5173 (proxies `/api`)
 - `just start`: build the UI, then a single process on :8000 serves UI + API and the browser opens once it is healthy
-- `just check`: lint + type check + tests (`just lint`, `just test`); run before every commit. `just lint` also runs typos, zizmor (CI security) and a plain-ASCII check of tracked Markdown
+- `just demo`: the app on :8000 with an invented catalog in a temporary folder; contacts no shop, so Refresh is safe there
+- `just check`: lint + type check + tests (`just lint`, `just test`); run before every commit. `just lint` also runs knip (unused frontend code), typos, zizmor (CI security) and a plain-ASCII check of tracked Markdown; `just test` enforces the coverage floors
+- `just e2e`: build the UI, then browser tests with axe over the demo (offline, about a minute); run it after UI changes
+- `just screenshots`: take the README pictures again from the demo (`.github/assets/`); look at them before committing
 - `just hooks` (also part of `just setup`): quick checks of the staged files (ruff, mypy, biome, tsc, typos, zizmor, actionlint, gitleaks on the staged changes, ASCII Markdown, nothing from `.notes/` or `data/`, no `.jsonl`/`.db`/`.sqlite`/`.gz` files anywhere) and the commit message format (`backend/scripts/check_commit_msg.py`). gitleaks and actionlint come from their official hook repositories pinned to commit SHAs; prek builds them once (it installs Go itself). Dependabot bumps those pins monthly; `just hooks-update` does it by hand. If a hook rewrites files, stage them and commit again; never bypass hooks with `--no-verify`. prek runs on staged files only after `.pre-commit-config.yaml` itself is staged
 - `just scrape prm [args]`: scrape a site into the DB (sends requests to the shop: only when the user asks); `--resume` continues an interrupted run, `--dry-run` only prints a summary, `--max-pages 1` for a quick smoke run, `--jsonl path` exports items
 - `just runs [--site prm]`: recent runs with status and catalog changes
@@ -42,7 +45,7 @@ This file is the shared brief for every coding agent. Tool-specific additions li
 
 ## Repository and CI
 
-- CI (`.github/workflows/check.yml`): `just check` + `just build` on push to main and on PRs. Actions are pinned to commit SHAs with a `# vX.Y.Z` comment (zizmor requires it; Dependabot bumps both); checkout keeps `persist-credentials: false`. Keep it offline (no live tests, no Playwright browsers). Node and pnpm versions come from `.node-version` and `packageManager` in `frontend/package.json`.
+- CI (`.github/workflows/check.yml`): `just check` + `just build` in one job and `just e2e` in another (`browser tests`), on push to main and on PRs. Actions are pinned to commit SHAs with a `# vX.Y.Z` comment (zizmor requires it; Dependabot bumps both); checkout keeps `persist-credentials: false`. Keep it offline: no live tests, and the browser job talks only to the demo server. Node and pnpm versions come from `.node-version` and `packageManager` in `frontend/package.json`.
 - Container (`Dockerfile`, `compose.yaml`, `.dockerignore` at the root; ADR-0010, `docs/guides/docker.md`): one image with the built UI, the venv (uv) and a headed Chromium on Xvfb (`tini` -> `xvfb-run` -> `salevault serve`), running as uid 1000 with `SALEVAULT_DATA_DIR=/app/data`; compose publishes on `127.0.0.1` only and keeps data in the `salevault-data` volume (`SALEVAULT_DATA=./data` to bind the folder). Base images are pinned by digest (Dependabot `docker`). `.github/workflows/docker.yml` builds it with the GHA cache when its inputs change (and monthly), runs `docker buildx build --check`, starts it and opens `about:blank` in the headed Chromium; it never publishes and never contacts a shop. Playwright's bundled Node driver needs `libatomic1`, which slim images lack. Apt downloads use BuildKit cache mounts (`docker-clean` removed). `SALEVAULT_CONTAINER=1` switches the serve warning and the "no runs yet" hint. Locally the Docker socket needs the `docker` group in the session (a new login after joining the group).
 - GitHub settings: CodeQL default setup; Actions limited to GitHub-owned actions plus `astral-sh/setup-uv`, `pnpm/action-setup`, `extractions/setup-just`, `extractions/setup-crate` (called by setup-just), `docker/setup-buildx-action` and `docker/build-push-action`, all SHA-pinned (a new third-party action needs an allowlist entry in the repository settings first); wiki and projects off; issue forms in `.github/ISSUE_TEMPLATE/` (shop requests are handled first).
 - Branch protection: ruleset "protect main" (no deletion, no force push, linear history, changes through a PR merged by squash with the `lint, test and build` check green on an up-to-date branch). The repository admin role bypasses it, so direct pushes made with the owner's credentials work and print a "bypassed rule" notice; that is expected.
@@ -86,6 +89,8 @@ This file is the shared brief for every coding agent. Tool-specific additions li
 - Catalog state lives in the URL (`frontend/src/lib/search.ts`); add new filters there, in `validateCatalogSearch`, and in the API query model together. The router runs with `search: { strict: true }` (`src/router.ts`), so a page sees only what its `validateSearch` returns; without it invalid parameters reach the API and come back as 422. Brand keys may be all digits (`424`): the URL keeps them as strings, while numbers are ids from old links and are dropped.
 - A failed request is shown with `LoadError` (message and "Try again"), never as an empty list, and data that is already on screen stays. My sizes are saved as a whole list: change them only through `useUpdateMySizes`, which queues the writes.
 - Frontend tests: `src/test/utils.tsx` has `renderWithClient`, `mockApi` (stubs fetch and records calls) and data builders. Seed the QueryClient cache for single components; `src/router.test.tsx` renders whole pages with `createAppRouter` and a memory history. Prices contain non-breaking spaces, so normalize the expected text. Radix menus and checkboxes work in jsdom without polyfills.
+- Browser tests (`backend/tests/e2e/`, marker `e2e`, deselected by default): `open_page` fails a test on console messages and on requests that leave the demo; `violations(page)` runs axe. The demo server is shared by the whole session. Shop pictures come from `demo/drawings.py`; keep brands and names there placeholders.
+- shadcn's sheet sets its widths under `data-[side=...]`: override them with the same variant (`data-[side=right]:w-full`), a plain `w-full` loses.
 - React keys must be stable ids (Biome forbids array indexes): sizes use `variation_id`, images their URL after de-duplication.
 
 ### Local environment

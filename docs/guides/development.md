@@ -25,8 +25,9 @@ backend/                  Python package `salevault`
     catalog/              read side: filters, list, facets, detail, favorites, settings
     api/                  FastAPI app, routers, run launcher
     cli.py                Typer CLI
+  demo/                   invented catalog with drawn pictures: `just demo`, browser tests, screenshots
   scripts/                fixtures, synthetic data, benchmarks, icons, commit message check
-  tests/                  unit/, integration/, live/ (hits real shops, run by hand)
+  tests/                  unit/, integration/, e2e/ (browser), live/ (hits real shops, run by hand)
 frontend/                 Vite + React SPA
   src/api/                generated API types, client, TanStack Query hooks
   src/routes/             file-based routes (TanStack Router)
@@ -39,15 +40,18 @@ justfile                  every project command
 ## Checks
 
 ```bash
-just check        # everything CI runs: lint, format check, types, spelling, CI security, tests
-just lint         # ruff (with security rules), mypy --strict, Biome, tsc, typos, zizmor, ASCII Markdown
-just test         # pytest + Vitest (offline)
+just check        # lint + test; run before every commit
+just lint         # ruff (with security rules), mypy --strict, Biome, tsc, knip, typos, zizmor, ASCII Markdown
+just test         # pytest + Vitest with their coverage floors (offline)
+just e2e          # build the UI and drive it in headless Chromium over the demo catalog
 just fmt          # auto-format and safe fixes
 ```
 
 Git hooks (installed by `just setup`, or `just hooks`) run quick checks on the staged files, scan the staged changes for secrets (gitleaks), lint workflow changes (actionlint), refuse anything under `.notes/` or `data/` and data-shaped files anywhere (`.jsonl`, `.db`, `.sqlite`, `.gz`; keep exports under `data/`), and check the commit message. gitleaks and actionlint are pinned to commit SHAs of their official hook repositories and built by prek on the first `just hooks` (about a minute, network needed once); Dependabot proposes new pins monthly; `just hooks-update` moves them by hand to releases older than 7 days. If a hook rewrites files, stage them and commit again. Do not bypass hooks with `--no-verify`; fix what they report.
 
-CI (`.github/workflows/check.yml`) runs `just check` and the UI build on every push to `main` and on pull requests. It never touches the network beyond installing packages.
+knip reports unused files, exports and dependencies of the frontend (`frontend/knip.jsonc`). The coverage floors are in `backend/pyproject.toml` (`fail_under`) and `frontend/vite.config.ts` (`thresholds`), a little below what the tests reach: raise them when coverage grows, do not lower them to get a change in.
+
+CI (`.github/workflows/check.yml`) runs two jobs on every push to `main` and on pull requests: `just check` with the UI build, and `just e2e`. They never touch the network beyond installing packages and Chromium.
 
 CodeQL (GitHub's default setup) analyzes the Python, TypeScript and workflow code on every push. The repository allows only GitHub's own actions plus `astral-sh/setup-uv`, `pnpm/action-setup`, `extractions/setup-just` and `extractions/setup-crate` (which `setup-just` calls), pinned to commit SHAs: a new third-party action needs an entry in the repository's Actions settings.
 
@@ -59,12 +63,20 @@ CodeQL (GitHub's default setup) analyzes the Python, TypeScript and workflow cod
 |---|---|---|
 | Backend unit | `backend/tests/unit/` | adapters, segmentation, runner, CLI, reports |
 | Backend integration | `backend/tests/integration/` | real SQLite in a temp dir: migrations, runs, finalization, API |
+| Browser | `backend/tests/e2e/` | `just e2e`: Playwright over the demo catalog, on a desktop and a phone-sized screen; accessibility of every page with axe, in light and dark |
 | Live | `backend/tests/live/` | `cd backend && uv run pytest -m live`; hits the real shops, run by hand only |
 | Frontend | `frontend/src/**/*.test.ts(x)` | Vitest + Testing Library in jsdom |
 
 - Test data must not contain shop content. Build fixtures from archived raw responses with `backend/scripts/make_fixture.py`, which keeps structure, ids and prices and replaces names, brands, categories, URLs, image names and EANs with placeholders.
 - Frontend helpers live in `frontend/src/test/utils.tsx`: `renderWithClient`, `mockApi` (stubs `fetch` and records calls) and data builders. Seed the query cache instead of mounting a router.
+- A browser test fails on any console error or warning and on any request that leaves the demo server. All of them share one demo, so a test that changes something (sizes, runs) puts it back or does not depend on the rest.
 - CLI tests assert on output with terminal styling removed: Typer forces colors when `GITHUB_ACTIONS` is set.
+
+## Demo catalog
+
+`just demo` serves the app on http://localhost:8000 with an invented catalog: about 1,400 items with placeholder brands and drawn pictures, five earlier runs per shop, favorites and saved sizes. It is built through the real pipeline (staging, merge, price history) into a temporary folder in a few seconds and deleted on exit. **Refresh** there runs a pretended scrape with real progress, cancel and resume; no shop is contacted.
+
+`just screenshots` takes the README pictures from it, light and dark, into `.github/assets/`. Run it after a visible change of the UI and look at the result before committing: every picture is around 150 KB and stays in the history.
 
 ## API types
 
@@ -118,4 +130,4 @@ The nine skill links in `.agents/skills/` and `.claude/skills/` are symbolic lin
 
 ## Dependency updates
 
-Dependabot opens grouped pull requests monthly (Python, frontend, GitHub Actions, git hooks, Docker base images; releases younger than 7 days are skipped). They all touch lock files, so merge them one at a time: ask for `@dependabot rebase` onto the current `main`, wait for a green CI, then squash-merge with a one-line subject.
+Dependabot opens grouped pull requests monthly (Python, frontend, GitHub Actions, git hooks, Docker base images; releases younger than 7 days are skipped). They all touch lock files, so merge them one at a time: bring the pull request onto the current `main` with `gh pr update-branch <number> --rebase`, wait for a green CI, then squash-merge with a one-line subject. `@dependabot rebase` is for conflicts only: on an older pull request it may pick newer versions than the reviewed ones, or close the pull request and open another.

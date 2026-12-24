@@ -47,8 +47,9 @@ function RootLayout() {
                   key={item.to}
                   to={item.to}
                   activeOptions={{ exact: item.to === '/', includeSearch: false }}
-                  className="rounded-md px-2.5 py-1.5 text-muted-foreground transition hover:text-foreground"
-                  activeProps={{ className: 'bg-muted text-foreground font-medium' }}
+                  className="rounded-md px-2.5 py-1.5 transition"
+                  activeProps={{ className: 'bg-muted font-medium' }}
+                  inactiveProps={{ className: 'text-muted-foreground hover:text-foreground' }}
                 >
                   {item.label}
                 </Link>

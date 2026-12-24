@@ -83,8 +83,10 @@ export function ProductCard({
         type="button"
         onClick={() => onOpen(product.id)}
         className="relative block aspect-[2/3] overflow-hidden bg-neutral-100"
-        aria-label={`Open ${product.brand.name} ${product.name}`}
       >
+        <span className="sr-only">
+          Open {product.brand.name} {product.name}
+        </span>
         {product.image ? (
           <img
             src={product.image.thumb}
@@ -97,14 +99,14 @@ export function ProductCard({
         <span className="absolute top-2 left-2 flex flex-col items-start gap-1">
           <DiscountBadge pct={product.discount_pct} />
           {product.badges.includes('new') ? (
-            <span className="rounded-md bg-sky-600 px-1.5 py-0.5 text-xs font-semibold text-white">
+            <span className="rounded-md bg-sky-700 px-1.5 py-0.5 text-xs font-semibold text-white">
               NEW
             </span>
           ) : null}
           {product.badges.includes('price_drop') && product.prev_price !== null ? (
             <span
               title={`was ${formatPrice(product.prev_price)}`}
-              className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-1.5 py-0.5 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-1.5 py-0.5 text-xs font-semibold text-white"
             >
               <TrendingDownIcon className="size-3" /> cheaper
             </span>

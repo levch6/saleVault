@@ -20,7 +20,7 @@ import type {
   SiteOut,
 } from './types'
 
-export const PAGE_SIZE = 60
+const PAGE_SIZE = 60
 
 /** Turn an openapi-fetch error body into an Error with the API's `detail` message. */
 function apiError(error: unknown, response: Response): Error {

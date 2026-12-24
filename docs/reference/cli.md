@@ -8,6 +8,7 @@ Run from the repository root. `just` without arguments lists them.
 |---|---|
 | `just setup` | install Python deps (uv), Playwright Chromium, Node deps (pnpm), then the git hooks |
 | `just start` | build the UI, serve UI + API on http://localhost:8000 and open the browser once it is up |
+| `just demo` | the app on http://localhost:8000 with an invented catalog; contacts no shop, saves nothing |
 | `just dev` | API with auto-reload on :8000 + Vite on :5173 |
 | `just open` | open the app in the default browser (the Windows one under WSL) |
 | `just scrape <shop> [options]` | `salevault scrape`, see below |
@@ -18,9 +19,11 @@ Run from the repository root. `just` without arguments lists them.
 | `just recategorize` | put every product in the shared category tree again and show how well each shop is covered (done automatically on start when the rules changed) |
 | `just shortcut` | Windows only: put a saleVault shortcut with the app icon on the desktop |
 | `just build` | build the UI into `frontend/dist` |
-| `just check` | `just lint` + `just test`; what CI runs |
-| `just lint` | ruff, mypy, Biome, tsc, typos, zizmor, ASCII Markdown check |
-| `just test` | pytest and Vitest (offline) |
+| `just check` | `just lint` + `just test` |
+| `just lint` | ruff, mypy, Biome, tsc, knip, typos, zizmor, ASCII Markdown check |
+| `just test` | pytest and Vitest with their coverage floors (offline) |
+| `just e2e` | build the UI, then browser and accessibility tests over the demo catalog |
+| `just screenshots` | take the README pictures again, from the demo catalog |
 | `just fmt` | auto-format and apply safe fixes |
 | `just gen-api` | regenerate the frontend API types from the OpenAPI schema |
 | `just hooks` | install the git hooks and build their tools (gitleaks, actionlint) |

@@ -23,6 +23,8 @@ just setup
 
 `just setup` installs the Python packages (uv), the Playwright Chromium build, the frontend packages (pnpm) and the git hooks.
 
+To look around before collecting anything, run `just demo`: the same app on http://localhost:8000 with an invented catalog. No shop is contacted and nothing is saved.
+
 ## 3. Collect the first data
 
 ```bash
