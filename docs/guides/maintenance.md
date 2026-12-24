@@ -49,7 +49,8 @@ Database migrations run automatically when the app or a scrape starts; `just db-
 
 | Symptom | What to do |
 |---|---|
-| `just start` fails with "address already in use" | Another instance is running: close it, or start on another port with `cd backend && uv run salevault serve --port 8001`. |
+| `just start` says that the port is used by another program | Close that program (often `just dev` or `just demo`), or start on another port with `cd backend && uv run salevault serve --port 8001`. |
+| The app shows an error after an update | An old server may still be running: `just start` replaces it, `just stop` only stops it. |
 | The app shows "API offline" | The server is not running: start it with `just start`. |
 | The database file is large | `just vacuum` |
 

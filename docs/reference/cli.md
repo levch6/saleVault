@@ -7,7 +7,8 @@ Run from the repository root. `just` without arguments lists them.
 | Recipe | What it does |
 |---|---|
 | `just setup` | install Python deps (uv), Playwright Chromium, Node deps (pnpm), then the git hooks |
-| `just start` | build the UI, serve UI + API on http://localhost:8000 and open the browser once it is up |
+| `just start` | build the UI, serve UI + API on http://localhost:8000 and open the browser once it is up. An app that is still running is stopped first; if a scrape is in progress, it is only opened |
+| `just stop` | stop the app, also one whose window is gone; does nothing while a scrape is in progress |
 | `just demo` | the app on http://localhost:8000 with an invented catalog; contacts no shop, saves nothing |
 | `just dev` | API with auto-reload on :8000 + Vite on :5173 |
 | `just open` | open the app in the default browser (the Windows one under WSL) |
@@ -81,6 +82,14 @@ salevault serve [--host HOST] [--port PORT] [--reload]
 ```
 
 Run the API server; it also serves the built UI when `frontend/dist` exists. Host and port default to the [settings](configuration.md) (`127.0.0.1:8000`).
+
+### `salevault stop`
+
+```
+salevault stop [--port PORT]
+```
+
+Stop the server that `salevault serve` started for this data folder on that port. The server is identified by the process noted in `data/server-<port>.json`, so other programs are never stopped. Exit codes: 0 when the port is free, 3 when a scrape is in progress (nothing is stopped), 1 when the port is used by another program or the server did not stop.
 
 ### Other commands
 

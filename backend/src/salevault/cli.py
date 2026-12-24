@@ -6,7 +6,7 @@ import logging
 import os
 import signal
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from pathlib import Path
 from typing import Annotated, cast
 
@@ -41,6 +41,7 @@ from salevault.scraper.runner import RunOptions, ScrapeResult, ScrapeRunner
 from salevault.scraper.service import RunOutcome, execute_run
 from salevault.scraper.sites.registry import SITES, get_config
 from salevault.scraper.transports import open_adapter
+from salevault.server import port_in_use, registered, running_server, scrape_is_running, stop_server
 
 app = typer.Typer(help="saleVault: sale items sorted by discount.", no_args_is_help=True)
 db_app = typer.Typer(help="Database maintenance.", no_args_is_help=True)
@@ -403,14 +404,44 @@ def serve(
                 "authentication that can start scrapes. Keep it on 127.0.0.1 unless you know "
                 "what you are doing."
             )
-    uvicorn.run(
-        "salevault.api.app:create_app",
-        factory=True,
-        host=bind,
-        port=port or settings.port,
-        reload=reload,
-        reload_dirs=[str(Path(__file__).parent)] if reload else None,
-    )
+    chosen = port or settings.port
+    # `just dev` manages its own server, so only a plain one can be stopped by the next start.
+    with nullcontext() if reload else registered(settings.data_dir, chosen):
+        uvicorn.run(
+            "salevault.api.app:create_app",
+            factory=True,
+            host=bind,
+            port=chosen,
+            reload=reload,
+            reload_dirs=[str(Path(__file__).parent)] if reload else None,
+        )
+
+
+SCRAPE_RUNNING = 3
+
+
+@app.command()
+def stop(
+    port: Annotated[int | None, typer.Option(help="Its port (default from settings).")] = None,
+) -> None:
+    """Stop the app server if one is running, unless a scrape is (exit code 3)."""
+    settings = get_settings()
+    chosen = port or settings.port
+    pid = running_server(settings.data_dir, chosen)
+    if pid is not None:
+        if scrape_is_running(settings.db_path):
+            console.print("The app is already running and a scrape is in progress: left as it is.")
+            raise typer.Exit(SCRAPE_RUNNING)
+        if not stop_server(pid):
+            console.print(f"[red]The app server (process {pid}) did not stop.[/]")
+            raise typer.Exit(1)
+        console.print("Stopped the app server that was running.")
+    if port_in_use(chosen):
+        console.print(
+            f"[red]Port {chosen} is used by another program[/] (`just dev` or `just demo`, "
+            "for example): close it first."
+        )
+        raise typer.Exit(1)
 
 
 @app.command()

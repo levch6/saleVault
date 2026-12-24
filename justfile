@@ -63,15 +63,25 @@ dev:
     (cd {{ frontend }} && ./node_modules/.bin/vite) &
     wait -n
 
-# Build the UI, serve UI + API on :8000 and open it in the browser once it is up
-start: build
+# Build the UI, serve UI + API on :8000 and open it in the browser once it is up. An app that
+# still runs is stopped first; while it scrapes, it is only opened (its UI is not rebuilt).
+start:
     #!/usr/bin/env bash
     set -euo pipefail
+    code=0
+    (cd {{ backend }} && uv run salevault stop) || code=$?
+    if [ "$code" -eq 3 ]; then just open; exit 0; fi
+    if [ "$code" -ne 0 ]; then exit "$code"; fi
+    just build
     (for _ in $(seq 1 120); do
         if curl -sf -o /dev/null {{ url }}/api/health; then just open; exit 0; fi
         sleep 0.5
     done) &
     cd {{ backend }} && exec uv run salevault serve
+
+# Stop the app if it is running (not while a scrape is)
+stop:
+    cd {{ backend }} && uv run salevault stop
 
 # Try the app on :8000 with an invented catalog: no shop is contacted and nothing is saved
 demo: build

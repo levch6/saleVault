@@ -27,7 +27,8 @@ This file is the shared brief for every coding agent. Tool-specific additions li
 
 - `just setup`: install everything (uv sync, Playwright Chromium, pnpm install, git hooks)
 - `just dev`: backend on :8000 (reload) + Vite on :5173 (proxies `/api`)
-- `just start`: build the UI, then a single process on :8000 serves UI + API and the browser opens once it is healthy
+- `just start`: build the UI, then a single process on :8000 serves UI + API and the browser opens once it is healthy; it first stops a server that still runs (`salevault stop`, `server.py`; the pid is in `data/server-<port>.json`), or only opens it while a scrape is running
+- `just stop`: stop the app
 - `just demo`: the app on :8000 with an invented catalog in a temporary folder; contacts no shop, so Refresh is safe there
 - `just check`: lint + type check + tests (`just lint`, `just test`); run before every commit. `just lint` also runs knip (unused frontend code), typos, zizmor (CI security) and a plain-ASCII check of tracked Markdown; `just test` enforces the coverage floors
 - `just e2e`: build the UI, then browser tests with axe over the demo (offline, about a minute); run it after UI changes

@@ -110,7 +110,7 @@ def test_openapi_export(tmp_path: Path) -> None:
     [(None, "exposes an API without authentication"), ("1", "publish it on 127.0.0.1 only")],
 )
 def test_serve_warns_about_a_public_bind(
-    monkeypatch: pytest.MonkeyPatch, container: str | None, expected: str
+    data_dir: Path, monkeypatch: pytest.MonkeyPatch, container: str | None, expected: str
 ) -> None:
     started: list[str] = []
     monkeypatch.setattr("salevault.cli.uvicorn.run", lambda *_a, **kw: started.append(kw["host"]))
