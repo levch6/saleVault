@@ -45,7 +45,8 @@ Write a config class that implements `SiteConfig` and an adapter that implements
 | `SiteConfig` member | Purpose |
 |---|---|
 | `code`, `display_name`, `origin` | identity, as for the Answear platform |
-| `concurrency`, `headless`, `transport` | how the CLI runs the shop |
+| `concurrency`, `delay_range_s`, `headless`, `transport` | how the CLI runs the shop; the pause is the default one or longer |
+| `coverage` | share of the shop's own counts a complete run needs; the default unless the shop counts items it does not list |
 | `image_host`, `image_urls(name, version)` | the image CDN (allowed by the UI's Content-Security-Policy) and the thumbnail and full-size URLs of a stored image |
 | `site_info` | what the database stores about the shop |
 

@@ -27,7 +27,7 @@ from salevault.db.maintenance import backup, vacuum
 from salevault.db.migrate import upgrade
 from salevault.db.models import Site
 from salevault.db.runs import NothingToResumeError, RunAlreadyRunningError, RunRepository
-from salevault.scraper.base import SiteAdapter, TransportMode
+from salevault.scraper.base import SiteAdapter, SiteConfig, TransportMode
 from salevault.scraper.errors import ScrapeError
 from salevault.scraper.raw_archive import RawArchive
 from salevault.scraper.report import (
@@ -192,13 +192,26 @@ def _cancel_on_sigterm() -> None:
         asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, task.cancel)
 
 
+def _run_options(
+    config: SiteConfig, max_pages: int | None, *, keep_items: bool = True
+) -> RunOptions:
+    return RunOptions(
+        concurrency=config.concurrency,
+        delay_range_s=config.delay_range_s,
+        segment_completeness=config.coverage.segment,
+        total_completeness=config.coverage.total,
+        max_pages_per_segment=max_pages,
+        keep_items=keep_items,
+    )
+
+
 async def _dry_run(
     code: str, *, transport: TransportMode, headless: bool, max_pages: int | None, save_raw: bool
 ) -> ScrapeResult:
     settings = get_settings()
     config = get_config(code)
     archive = RawArchive(settings.raw_dir, code) if save_raw else None
-    options = RunOptions(concurrency=config.concurrency, max_pages_per_segment=max_pages)
+    options = _run_options(config, max_pages)
     _cancel_on_sigterm()
 
     profile = settings.browser_profile_dir(code)
@@ -236,9 +249,7 @@ async def _persisted_run(
     settings = get_settings()
     config = get_config(code)
     archive = RawArchive(settings.raw_dir, code) if save_raw else None
-    options = RunOptions(
-        concurrency=config.concurrency, max_pages_per_segment=max_pages, keep_items=keep_items
-    )
+    options = _run_options(config, max_pages, keep_items=keep_items)
     _cancel_on_sigterm()
 
     @asynccontextmanager

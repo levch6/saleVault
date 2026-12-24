@@ -11,6 +11,7 @@ just scrape prm            # one shop
 just scrape answear_ua
 just scrape saks85
 just scrape modivo_ua
+just scrape tsum_outlet
 just scrape all            # every known shop, one after another
 ```
 
@@ -28,6 +29,7 @@ Only one run per shop can be active. A run whose process has died is marked fail
 | Answear.ua | about 140,000 | about 2,000 | 30 to 40 minutes |
 | Saks85 | about 2,900 | about 260 | about 13 minutes |
 | Modivo | about 64,000 | about 900 | about 25 minutes |
+| TSUM Outlet | about 3,400 | about 60 | about 3 minutes |
 
 The pace is set on purpose (about one request per second per worker), so a run cannot be made much faster by better hardware.
 

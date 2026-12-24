@@ -4,7 +4,8 @@ Usage:
     uv run python scripts/make_fixture.py RAW.json.gz OUT.json [--items N]
 
 Works with every archive format: the Answear platform's API responses, the product cards
-read from Saks85's catalog pages and the listings read from the state of Modivo's catalog pages.
+read from Saks85's catalog pages, the listings read from the state of Modivo's catalog pages and
+TSUM Outlet's API responses.
 Keeps the structure, ids, prices, sizes and availability.
 Replaces shop text (names, brands, categories, labels, URLs, image names, EANs) with neutral
 English placeholders, so fixtures can live in a public repository.
@@ -260,6 +261,58 @@ def modivo_fixture(page: dict[str, Any], n: int) -> dict[str, Any]:
     }
 
 
+# --- TSUM Outlet API responses ----------------------------------------------------------------
+
+TSUM_PICTURES = "https://cdn.tsum.ua/media/catalog/product"
+
+
+def _tsum_features(item: dict[str, Any]) -> set[str]:
+    values = [v for variation in item.get("variations") or [] for v in variation["values"]]
+    found = {"single_size" if len(values) <= 1 else "several_sizes"}
+    found.update(
+        "size_out" if v["out_of_stock_label"] else f"size_last_{v['is_last_item_qty']}"
+        for v in values
+    )
+    found.add(f"path_{len(item.get('canonical_category_path') or [])}")
+    return found
+
+
+def anonymize_tsum_item(
+    item: dict[str, Any], idx: int, brands: dict[str, str], names: dict[str, str]
+) -> dict[str, Any]:
+    item = copy.deepcopy(item)
+    code = f"{idx:08d}"
+    item["sku"], item["url_key"], item["name"] = f"{code}_01", f"{code}-01", f"Product {idx}"
+    brand = item["brand_eav"]
+    brand["label"] = brands.setdefault(brand["label"], f"Brand {len(brands) + 1}")
+    if item.get("canonical_category_path"):
+        item["canonical_category_path"] = [
+            names.setdefault(name, f"Category {len(names) + 1}")
+            for name in item["canonical_category_path"]
+        ]
+    pictures = [
+        {"url": f"{TSUM_PICTURES}/0/0/{code}_01_{n}_1.jpg?"}
+        for n, _ in enumerate((item.get("media_gallery") or [])[:3], start=1)
+    ]
+    item["media_gallery"] = pictures
+    item["small_image"] = pictures[0] if pictures else None
+    for variation in item.get("variations") or []:
+        for value in variation["values"]:
+            value["out_of_stock_label"] = "Sold out" if value["out_of_stock_label"] else None
+            if not value["label"].isascii():
+                value["label"] = "One size"
+    return item
+
+
+def tsum_fixture(page: dict[str, Any], n: int) -> dict[str, Any]:
+    products = page["data"]["products"]
+    brands: dict[str, str] = {}
+    names: dict[str, str] = {}
+    picked = pick_diverse(products["items"], n, features=_tsum_features)
+    items = [anonymize_tsum_item(item, i, brands, names) for i, item in enumerate(picked, start=1)]
+    return {"data": {"products": {**products, "items": items}}}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("raw", type=Path)
@@ -280,6 +333,12 @@ def main() -> None:
         fixture = saks85_fixture(page, args.items)
         _write(args.out, fixture)
         print(f"Wrote {len(fixture['cards'])} items to {args.out}")
+        return
+
+    if isinstance(page.get("data"), dict) and "products" in page["data"]:
+        fixture = tsum_fixture(page, args.items)
+        _write(args.out, fixture)
+        print(f"Wrote {len(fixture['data']['products']['items'])} items to {args.out}")
         return
 
     brands: dict[str, str] = {}

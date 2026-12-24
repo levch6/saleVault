@@ -14,6 +14,7 @@ Each record explains one significant decision: the context, what was decided, th
 | [0008](0008-reading-saks85.md) | Read Saks85's catalog pages, later pages through OpenCart's non-SEO URL (`&page=N`), by the owner's decision | accepted |
 | [0009](0009-shared-category-tree.md) | One shared category tree for all shops | accepted |
 | [0010](0010-container-image.md) | A container image (with a headed Chromium on Xvfb) for a one-command start | accepted |
+| [0011](0011-reading-tsum-outlet.md) | Read TSUM Outlet's GraphQL API with the header its storefront sends, by the owner's decision | accepted |
 
 ## Writing a new record
 

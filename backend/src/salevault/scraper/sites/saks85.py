@@ -35,6 +35,9 @@ from salevault.domain.models import (
     SizeRecord,
 )
 from salevault.scraper.base import (
+    DEFAULT_COVERAGE,
+    DEFAULT_DELAY_S,
+    Coverage,
     Facets,
     HttpResponse,
     PageResult,
@@ -91,6 +94,8 @@ class Saks85Config:
     genders: Mapping[str, Saks85Gender]
     currency: str = "UAH"
     concurrency: int = 1
+    delay_range_s: tuple[float, float] = DEFAULT_DELAY_S
+    coverage: Coverage = DEFAULT_COVERAGE
     headless: bool = False
     transport: TransportMode = "auto"
     image_host: str = "https://saks85.com"

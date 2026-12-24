@@ -86,7 +86,7 @@ def wait_for_status(client: TestClient, run_id: int, status: str, timeout: float
 def test_sites_list_known_shops_before_any_run(client: TestClient) -> None:
     sites = client.get("/api/sites").json()
 
-    assert [s["code"] for s in sites] == ["answear_ua", "modivo_ua", "prm", "saks85"]
+    assert [s["code"] for s in sites] == ["answear_ua", "modivo_ua", "prm", "saks85", "tsum_outlet"]
     prm = next(s for s in sites if s["code"] == "prm")
     assert prm == {
         "code": "prm",

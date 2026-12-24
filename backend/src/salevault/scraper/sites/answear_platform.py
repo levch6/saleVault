@@ -21,6 +21,9 @@ from salevault.domain.models import (
     SizeRecord,
 )
 from salevault.scraper.base import (
+    DEFAULT_COVERAGE,
+    DEFAULT_DELAY_S,
+    Coverage,
     Facets,
     FacetValue,
     HttpResponse,
@@ -59,6 +62,8 @@ class AnswearPlatformConfig:
     currency: str = "UAH"
     api_version: str = "4.10"
     concurrency: int = 1
+    delay_range_s: tuple[float, float] = DEFAULT_DELAY_S
+    coverage: Coverage = DEFAULT_COVERAGE
     headless: bool = True
     """Some shops do not serve the headless shell; those use a visible window (WSLg)."""
     transport: TransportMode = "auto"

@@ -2,7 +2,6 @@ import json
 import re
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
-from functools import partial
 from pathlib import Path
 
 import pytest
@@ -69,7 +68,10 @@ def test_a_failed_scrape_offers_resume_only_if_it_kept_pages(
         yield adapter
 
     monkeypatch.setattr("salevault.cli.open_adapter", open_adapter)
-    monkeypatch.setattr("salevault.cli.RunOptions", partial(RunOptions, delay_range_s=(0, 0)))
+    monkeypatch.setattr(
+        "salevault.cli.RunOptions",
+        lambda **options: RunOptions(**{**options, "delay_range_s": (0, 0)}),
+    )
 
     result = runner.invoke(app, ["scrape", "prm", "--no-save-raw"])
 

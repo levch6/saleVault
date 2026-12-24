@@ -22,6 +22,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from salevault.domain.discounts import to_minor
 from salevault.domain.models import BrandRef, Gender, ImageRef, ProductRecord, SizeRecord
 from salevault.scraper.base import (
+    DEFAULT_COVERAGE,
+    DEFAULT_DELAY_S,
+    Coverage,
     Facets,
     HttpResponse,
     PageResult,
@@ -65,6 +68,8 @@ class ModivoConfig:
     """Gender sections; together they hold the whole sale."""
     currency: str = "UAH"
     concurrency: int = 1
+    delay_range_s: tuple[float, float] = DEFAULT_DELAY_S
+    coverage: Coverage = DEFAULT_COVERAGE
     headless: bool = False
     transport: TransportMode = "auto"
     image_host: str = "https://img.modivo.cloud"

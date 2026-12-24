@@ -6,7 +6,7 @@
 
 **Every sale. Biggest discount first.**
 
-The sale sections of four fashion shops in one local catalog:<br>
+The sale sections of five fashion shops in one local catalog:<br>
 sorted by discount, filtered to your sizes, with the price history of every item.
 
 [![check](../../actions/workflows/check.yml/badge.svg?branch=main)](../../actions/workflows/check.yml)
@@ -21,12 +21,12 @@ sorted by discount, filtered to your sizes, with the price history of every item
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/catalog-dark.webp">
-  <img src=".github/assets/catalog-light.webp" alt="The catalog: items from four shops sorted by discount, with filters and their counts on the left" width="100%">
+  <img src=".github/assets/catalog-light.webp" alt="The catalog: items from five shops sorted by discount, with filters and their counts on the left" width="100%">
 </picture>
 
 </div>
 
-A personal tool that runs entirely on your own computer. Nothing is hosted, there is no account, and the data stays in a local SQLite database. Supported shops: **PRM** (prm.com/ua), **Answear.ua**, **Saks85** (saks85.com) and **Modivo** (modivo.ua).
+A personal tool that runs entirely on your own computer. Nothing is hosted, there is no account, and the data stays in a local SQLite database. Supported shops: **PRM** (prm.com/ua), **Answear.ua**, **Saks85** (saks85.com), **Modivo** (modivo.ua) and **TSUM Outlet** (outlet.tsum.ua).
 
 ## Features
 
@@ -67,7 +67,7 @@ Taken from the built-in demo (`just demo`): the brands, items and prices are inv
     <td width="50%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset=".github/assets/refresh-dark.webp">
-        <img src=".github/assets/refresh-light.webp" alt="Four shops being refreshed at once, with progress bars, above the table of earlier runs">
+        <img src=".github/assets/refresh-light.webp" alt="Five shops being refreshed at once, with progress bars, above the table of earlier runs">
       </picture>
       <p align="center"><b>Refresh</b>: progress, cancel, earlier runs</p>
     </td>
@@ -209,7 +209,7 @@ A personal project, maintained in spare time. Issues and small pull requests are
 
 ## Disclaimer
 
-saleVault is an independent, unofficial and non-commercial project. It is not affiliated with, authorized, sponsored or endorsed by PRM, Answear, Saks85, Modivo or any of their affiliates. Shop names and trademarks belong to their respective owners and are used here only to identify the websites the tool works with.
+saleVault is an independent, unofficial and non-commercial project. It is not affiliated with, authorized, sponsored or endorsed by PRM, Answear, Saks85, Modivo, TSUM or any of their affiliates. Shop names and trademarks belong to their respective owners and are used here only to identify the websites the tool works with.
 
 - The tool is meant for personal use: browsing public sale catalogs more conveniently on your own computer. It is not intended for commercial use, for bulk collection or for republishing shop data.
 - The project does not sell, publish or redistribute any shop data. This repository contains no scraped data; test fixtures are anonymized.

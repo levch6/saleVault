@@ -1,7 +1,7 @@
 """Known sites."""
 
 from salevault.domain.models import Gender
-from salevault.scraper.base import SiteAdapter, SiteConfig, Transport
+from salevault.scraper.base import Coverage, SiteAdapter, SiteConfig, Transport
 from salevault.scraper.sites.answear_platform import AnswearPlatformAdapter, AnswearPlatformConfig
 from salevault.scraper.sites.modivo import ModivoAdapter, ModivoConfig, ModivoSection
 from salevault.scraper.sites.saks85 import (
@@ -9,6 +9,11 @@ from salevault.scraper.sites.saks85 import (
     Saks85Category,
     Saks85Config,
     Saks85Gender,
+)
+from salevault.scraper.sites.tsum_outlet import (
+    TsumOutletAdapter,
+    TsumOutletConfig,
+    TsumSection,
 )
 
 PRM = AnswearPlatformConfig(
@@ -68,8 +73,23 @@ MODIVO_UA = ModivoConfig(
     concurrency=2,  # about 900 heavy pages per run (2 to 3 MB each); owner's call
 )
 
+TSUM_OUTLET = TsumOutletConfig(
+    code="tsum_outlet",
+    display_name="TSUM Outlet",
+    origin="https://outlet.tsum.ua",
+    store="outlet_ua",
+    # The menu's sections. Unisex items are in both of the first two.
+    sections={
+        "men": TsumSection(677, Gender.MEN),
+        "women": TsumSection(692, Gender.WOMEN),
+        "kids": TsumSection(10962, Gender.KIDS),
+    },
+    # The shop counts about 2% more items than its pages list: some pages come a few short.
+    coverage=Coverage(segment=0.95, total=0.95),
+)
+
 SITES: dict[str, SiteConfig] = {
-    config.code: config for config in (PRM, ANSWEAR_UA, SAKS85, MODIVO_UA)
+    config.code: config for config in (PRM, ANSWEAR_UA, SAKS85, MODIVO_UA, TSUM_OUTLET)
 }
 
 
@@ -89,6 +109,8 @@ def create_adapter(code: str, transport: Transport) -> SiteAdapter:
         return Saks85Adapter(config, transport)
     if isinstance(config, ModivoConfig):
         return ModivoAdapter(config, transport)
+    if isinstance(config, TsumOutletConfig):
+        return TsumOutletAdapter(config, transport)
     raise TypeError(f"No adapter for {type(config).__name__}")
 
 

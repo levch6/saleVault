@@ -10,6 +10,21 @@ TransportMode = Literal["auto", "browser", "http"]
 """`auto`: curl_cffi first, the browser if the start page refuses it (see transports.py)."""
 
 
+DEFAULT_DELAY_S = (0.8, 1.6)
+"""The random pause after every request of a worker, in seconds."""
+
+
+@dataclass(frozen=True, slots=True)
+class Coverage:
+    """The share of the shop's own item counts a complete run must reach."""
+
+    segment: float = 0.98
+    total: float = 0.99
+
+
+DEFAULT_COVERAGE = Coverage()
+
+
 @dataclass(frozen=True, slots=True)
 class SiteInfo:
     """What the storage layer needs to know about a shop."""
@@ -103,6 +118,16 @@ class SiteConfig(Protocol):
     def origin(self) -> str: ...
     @property
     def concurrency(self) -> int: ...
+    @property
+    def delay_range_s(self) -> tuple[float, float]:
+        """The random pause after every request of a worker: `DEFAULT_DELAY_S` or slower."""
+        ...
+
+    @property
+    def coverage(self) -> Coverage:
+        """`DEFAULT_COVERAGE`, or less for a shop that counts items it does not list."""
+        ...
+
     @property
     def headless(self) -> bool: ...
     @property

@@ -1,0 +1,403 @@
+{
+  "data": {
+    "products": {
+      "total_count": 1863,
+      "page_info": {
+        "current_page": 1,
+        "page_size": 60
+      },
+      "items": [
+        {
+          "sku": "00000001_01",
+          "name": "Product 1",
+          "url_key": "00000001-01",
+          "url_suffix": ".html",
+          "canonical_category_path": [
+            "Category 1",
+            "Category 2",
+            "Category 3"
+          ],
+          "brand_eav": {
+            "label": "Brand 1"
+          },
+          "small_image": {
+            "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000001_01_1_1.jpg?"
+          },
+          "media_gallery": [
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000001_01_1_1.jpg?"
+            },
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000001_01_2_1.jpg?"
+            },
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000001_01_3_1.jpg?"
+            }
+          ],
+          "available_to_buy": {
+            "is_available": true
+          },
+          "variations": [
+            {
+              "attribute_code": "size1c",
+              "values": [
+                {
+                  "label": "42",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTYy",
+                  "is_last_item_qty": false,
+                  "out_of_stock_label": "Sold out"
+                },
+                {
+                  "label": "46",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTk2",
+                  "is_last_item_qty": true,
+                  "out_of_stock_label": null
+                }
+              ]
+            }
+          ],
+          "price_range": {
+            "minimum_price": {
+              "regular_price": {
+                "value": 15470,
+                "currency": "UAH"
+              },
+              "final_price": {
+                "value": 8990,
+                "currency": "UAH"
+              }
+            }
+          }
+        },
+        {
+          "sku": "00000002_01",
+          "name": "Product 2",
+          "url_key": "00000002-01",
+          "url_suffix": ".html",
+          "canonical_category_path": [
+            "Category 1",
+            "Category 2",
+            "Category 3"
+          ],
+          "brand_eav": {
+            "label": "Brand 1"
+          },
+          "small_image": {
+            "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000002_01_1_1.jpg?"
+          },
+          "media_gallery": [
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000002_01_1_1.jpg?"
+            },
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000002_01_2_1.jpg?"
+            },
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000002_01_3_1.jpg?"
+            }
+          ],
+          "available_to_buy": {
+            "is_available": true
+          },
+          "variations": [
+            {
+              "attribute_code": "size1c",
+              "values": [
+                {
+                  "label": "40",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTYx",
+                  "is_last_item_qty": false,
+                  "out_of_stock_label": null
+                },
+                {
+                  "label": "42",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTYy",
+                  "is_last_item_qty": true,
+                  "out_of_stock_label": null
+                },
+                {
+                  "label": "46",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTk2",
+                  "is_last_item_qty": false,
+                  "out_of_stock_label": "Sold out"
+                }
+              ]
+            }
+          ],
+          "price_range": {
+            "minimum_price": {
+              "regular_price": {
+                "value": 16000,
+                "currency": "UAH"
+              },
+              "final_price": {
+                "value": 10670,
+                "currency": "UAH"
+              }
+            }
+          }
+        },
+        {
+          "sku": "00000003_01",
+          "name": "Product 3",
+          "url_key": "00000003-01",
+          "url_suffix": ".html",
+          "canonical_category_path": [
+            "Category 1",
+            "Category 4",
+            "Category 4"
+          ],
+          "brand_eav": {
+            "label": "Brand 2"
+          },
+          "small_image": {
+            "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000003_01_1_1.jpg?"
+          },
+          "media_gallery": [
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000003_01_1_1.jpg?"
+            },
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000003_01_2_1.jpg?"
+            },
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000003_01_3_1.jpg?"
+            }
+          ],
+          "available_to_buy": {
+            "is_available": true
+          },
+          "variations": [
+            {
+              "attribute_code": "size1c",
+              "values": [
+                {
+                  "label": "UNI",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTUw",
+                  "is_last_item_qty": true,
+                  "out_of_stock_label": null
+                }
+              ]
+            }
+          ],
+          "price_range": {
+            "minimum_price": {
+              "regular_price": {
+                "value": 47250,
+                "currency": "UAH"
+              },
+              "final_price": {
+                "value": 14200,
+                "currency": "UAH"
+              }
+            }
+          }
+        },
+        {
+          "sku": "00000004_01",
+          "name": "Product 4",
+          "url_key": "00000004-01",
+          "url_suffix": ".html",
+          "canonical_category_path": [
+            "Category 1",
+            "Category 2",
+            "Category 5"
+          ],
+          "brand_eav": {
+            "label": "Brand 3"
+          },
+          "small_image": {
+            "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000004_01_1_1.jpg?"
+          },
+          "media_gallery": [
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000004_01_1_1.jpg?"
+            },
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000004_01_2_1.jpg?"
+            },
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000004_01_3_1.jpg?"
+            }
+          ],
+          "available_to_buy": {
+            "is_available": true
+          },
+          "variations": [
+            {
+              "attribute_code": "size1c",
+              "values": [
+                {
+                  "label": "36",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTY1",
+                  "is_last_item_qty": true,
+                  "out_of_stock_label": null
+                },
+                {
+                  "label": "38",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi81OTA0ODc=",
+                  "is_last_item_qty": false,
+                  "out_of_stock_label": "Sold out"
+                }
+              ]
+            }
+          ],
+          "price_range": {
+            "minimum_price": {
+              "regular_price": {
+                "value": 124850,
+                "currency": "UAH"
+              },
+              "final_price": {
+                "value": 25000,
+                "currency": "UAH"
+              }
+            }
+          }
+        },
+        {
+          "sku": "00000005_01",
+          "name": "Product 5",
+          "url_key": "00000005-01",
+          "url_suffix": ".html",
+          "canonical_category_path": [
+            "Category 1",
+            "Category 2",
+            "Category 3"
+          ],
+          "brand_eav": {
+            "label": "Brand 1"
+          },
+          "small_image": {
+            "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000005_01_1_1.jpg?"
+          },
+          "media_gallery": [
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000005_01_1_1.jpg?"
+            },
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000005_01_2_1.jpg?"
+            },
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000005_01_3_1.jpg?"
+            }
+          ],
+          "available_to_buy": {
+            "is_available": true
+          },
+          "variations": [
+            {
+              "attribute_code": "size1c",
+              "values": [
+                {
+                  "label": "40",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTYx",
+                  "is_last_item_qty": true,
+                  "out_of_stock_label": null
+                },
+                {
+                  "label": "42",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTYy",
+                  "is_last_item_qty": true,
+                  "out_of_stock_label": null
+                },
+                {
+                  "label": "44",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTYz",
+                  "is_last_item_qty": false,
+                  "out_of_stock_label": "Sold out"
+                },
+                {
+                  "label": "46",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTk2",
+                  "is_last_item_qty": false,
+                  "out_of_stock_label": "Sold out"
+                }
+              ]
+            }
+          ],
+          "price_range": {
+            "minimum_price": {
+              "regular_price": {
+                "value": 36000,
+                "currency": "UAH"
+              },
+              "final_price": {
+                "value": 24000,
+                "currency": "UAH"
+              }
+            }
+          }
+        },
+        {
+          "sku": "00000006_01",
+          "name": "Product 6",
+          "url_key": "00000006-01",
+          "url_suffix": ".html",
+          "canonical_category_path": [
+            "Category 1",
+            "Category 2",
+            "Category 6"
+          ],
+          "brand_eav": {
+            "label": "Brand 4"
+          },
+          "small_image": {
+            "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000006_01_1_1.jpg?"
+          },
+          "media_gallery": [
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000006_01_1_1.jpg?"
+            },
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000006_01_2_1.jpg?"
+            },
+            {
+              "url": "https://cdn.tsum.ua/media/catalog/product/0/0/00000006_01_3_1.jpg?"
+            }
+          ],
+          "available_to_buy": {
+            "is_available": true
+          },
+          "variations": [
+            {
+              "attribute_code": "size1c",
+              "values": [
+                {
+                  "label": "36",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTY1",
+                  "is_last_item_qty": false,
+                  "out_of_stock_label": null
+                },
+                {
+                  "label": "38",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi81OTA0ODc=",
+                  "is_last_item_qty": false,
+                  "out_of_stock_label": "Sold out"
+                },
+                {
+                  "label": "40",
+                  "uid": "Y29uZmlndXJhYmxlLzIwNi8yNTYx",
+                  "is_last_item_qty": false,
+                  "out_of_stock_label": "Sold out"
+                }
+              ]
+            }
+          ],
+          "price_range": {
+            "minimum_price": {
+              "regular_price": {
+                "value": 24350,
+                "currency": "UAH"
+              },
+              "final_price": {
+                "value": 7350,
+                "currency": "UAH"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

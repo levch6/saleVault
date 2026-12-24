@@ -74,7 +74,7 @@ CodeQL (GitHub's default setup) analyzes the Python, TypeScript and workflow cod
 
 ## Demo catalog
 
-`just demo` serves the app on http://localhost:8000 with an invented catalog: about 1,200 items with placeholder brands and drawn pictures, five earlier runs per shop, favorites and saved sizes. It is built through the real pipeline (staging, merge, price history) into a temporary folder in a few seconds and deleted on exit. **Refresh** there runs a pretended scrape with real progress, cancel and resume; no shop is contacted.
+`just demo` serves the app on http://localhost:8000 with an invented catalog: about 1,400 items with placeholder brands and drawn pictures, five earlier runs per shop, favorites and saved sizes. It is built through the real pipeline (staging, merge, price history) into a temporary folder in a few seconds and deleted on exit. **Refresh** there runs a pretended scrape with real progress, cancel and resume; no shop is contacted.
 
 `just screenshots` takes the README pictures from it, light and dark, into `.github/assets/`. Run it after a visible change of the UI and look at the result before committing: every picture is around 150 KB and stays in the history.
 

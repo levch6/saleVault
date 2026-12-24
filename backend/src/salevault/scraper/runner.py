@@ -21,7 +21,13 @@ from tenacity import (
 )
 
 from salevault.domain.models import CategoryNode, Gender, ProductRecord
-from salevault.scraper.base import PageResult, Segment, SiteAdapter
+from salevault.scraper.base import (
+    DEFAULT_COVERAGE,
+    DEFAULT_DELAY_S,
+    PageResult,
+    Segment,
+    SiteAdapter,
+)
 from salevault.scraper.errors import (
     BlockedError,
     BudgetExceededError,
@@ -39,7 +45,7 @@ RawSink = Callable[[Segment, int, str], None]
 @dataclass(frozen=True, slots=True)
 class RunOptions:
     concurrency: int = 1
-    delay_range_s: tuple[float, float] = (0.8, 1.6)
+    delay_range_s: tuple[float, float] = DEFAULT_DELAY_S
     """Random politeness pause after every request of a worker."""
     max_requests: int = 10_000
     """Absolute cap. After planning, the budget shrinks to the planned pages plus a margin."""
@@ -53,8 +59,8 @@ class RunOptions:
     """Segment size limit as a share of the API cap, leaving room for catalog drift."""
     max_pages_per_segment: int | None = None
     """Debug limit; a limited run is never considered complete."""
-    segment_completeness: float = 0.98
-    total_completeness: float = 0.99
+    segment_completeness: float = DEFAULT_COVERAGE.segment
+    total_completeness: float = DEFAULT_COVERAGE.total
     keep_items: bool = True
     """Keep every normalized item in memory (dry runs, JSONL export). Persisted runs don't need
     it: items are staged in the DB, and the summary uses the running top and histogram."""
